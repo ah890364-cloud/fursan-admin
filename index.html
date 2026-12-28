@@ -150,6 +150,7 @@
     <div class="stat ok"><b id="sActive">—</b><span>شغال</span></div>
     <div class="stat bad"><b id="sDead">—</b><span>منتهي / موقوف</span></div>
     <div class="stat warn"><b id="sSoon">—</b><span>بينتهي في ٧ أيام</span></div>
+    <div class="stat"><b id="sTrial">—</b><span>تجارب مجانية</span></div>
   </div>
 
   <div class="tools">
@@ -157,6 +158,7 @@
     <button class="mini on" data-f="all">الكل</button>
     <button class="mini" data-f="rest">مطاعم</button>
     <button class="mini" data-f="clinic">عيادات</button>
+    <button class="mini" data-f="trial">تجارب</button>
     <button class="mini" data-f="dead">محتاج تفعيل</button>
   </div>
 
@@ -315,7 +317,11 @@ async function load(){
     snap.forEach(d => {
       const data = d.data() || {};
       rows.push({ code: d.id, data, name: (data.settings && data.settings.name) || d.id,
-        clinic: String(data.product || '') === 'clinic', sub: data.sub || null });
+        clinic: String(data.product || '') === 'clinic', sub: data.sub || null,
+        trial: !!(data.sub && data.sub.trial),
+        phone: String(data.ownerPhone || (data.trial && data.trial.phone) || (data.settings && data.settings.phone) || ''),
+        usage: data.usage || null,
+        started: (data.sub && data.sub.start) || data.createdAt || 0 });
     });
     render();
     loadCodes();
@@ -336,9 +342,15 @@ function stateOf(r){
   if(st === 'stopped') return { key:'stopped', cls:'bad', text:'موقوف' };
   if(st === 'expired') return { key:'expired', cls:'bad', text:'منتهي' };
   const d = daysLeft(r.sub);
+  if(r.trial) return { key:'active', cls: d <= 2 ? 'warn' : 'ok', text: 'تجربة · باقي ' + d + ' يوم' };
   return { key:'active', cls: d <= 7 ? 'warn' : 'ok', text: 'شغال · باقي ' + d + ' يوم' };
 }
 
+function localPhone(d){
+  const v = String(d || '').replace(/\D/g, '');
+  if(v.indexOf('20') === 0 && v.length >= 12) return '0' + v.slice(2);
+  return v;
+}
 const CODE_ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
 function newCode(){
   let s = '';
@@ -385,12 +397,14 @@ async function makeCode(planId){
 
 function render(){
   const all = rows.length;
-  let active = 0, dead = 0, soon = 0;
+  let active = 0, dead = 0, soon = 0, trials = 0;
   rows.forEach(r => {
     const s = stateOf(r);
     if(s.key === 'active'){ active++; if(daysLeft(r.sub) <= 7) soon++; }
     else if(s.key === 'expired' || s.key === 'stopped') dead++;
+    if(r.trial && (s.key === 'active')) trials++;
   });
+  $('#sTrial').textContent = trials;
   $('#sAll').textContent = all;
   $('#sActive').textContent = active;
   $('#sDead').textContent = dead;
@@ -401,8 +415,9 @@ function render(){
     const s = stateOf(r);
     if(filter === 'rest' && r.clinic) return false;
     if(filter === 'clinic' && !r.clinic) return false;
+    if(filter === 'trial' && !r.trial) return false;
     if(filter === 'dead' && !(s.key === 'expired' || s.key === 'stopped' || s.key === 'none')) return false;
-    if(q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q))) return false;
+    if(q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.phone.includes(q))) return false;
     return true;
   }).sort((a, b) => {
     const rank = r => ({ expired:0, stopped:1, none:2, active:3 })[stateOf(r).key];
@@ -430,6 +445,9 @@ function render(){
       </div>
       <div class="cmid">
         <span class="pill ${s.cls}">${s.text}</span>
+        ${r.phone ? `<span>موبايل <b dir="ltr">${esc(localPhone(r.phone))}</b></span>` : ''}
+        ${r.trial ? `<span>بدأ <b>${r.started ? fmtDate(r.started) : '—'}</b></span>` : ''}
+        ${r.trial && r.usage && r.usage.cap ? `<span>استخدم <b>${n(r.usage.orders)}/${n(r.usage.cap)}</b></span>` : ''}
         <span>ينتهي <b>${sub.end ? fmtDate(sub.end) : '—'}</b></span>
         <span>آخر دفعة <b>${last}</b></span>
         <span>دفعات <b>${n(sub.payCount) || 0}</b></span>
@@ -440,6 +458,7 @@ function render(){
         ${s.key === 'stopped'
           ? '<button class="run" data-act="run">تشغيل</button>'
           : '<button class="stop" data-act="stop">إيقاف</button>'}
+        ${r.phone ? `<a class="open" href="https://wa.me/${esc(String(r.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}
         <a class="open" href="${r.clinic ? CLINIC_URL : REST_URL}" target="_blank" rel="noopener">فتح النظام</a>
       </div>
     </div>`;

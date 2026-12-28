@@ -132,7 +132,7 @@
     <h1>لوحة الاشتراكات</h1>
     <p>دخول المالك بس. من هنا بتشوف كل المطاعم والعيادات وبتفعّل الاشتراكات.</p>
     <div class="field"><label>إيميل المالك</label><input id="em" type="email" dir="ltr" style="text-align:start" autocomplete="username" placeholder="ah890364@gmail.com"></div>
-    <div class="field"><label>الباسورد</label><input id="pw" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <div class="field"><label>الباسورد</label><input id="pw" type="password" dir="ltr" style="text-align:start" autocomplete="current-password" placeholder="الباسورد"></div>
     <div class="err" id="err"></div>
     <button class="btn gold" id="go">دخول</button>
   </div>
@@ -148,7 +148,7 @@
   <div class="stats">
     <div class="stat"><b id="sAll">—</b><span>إجمالي الحسابات</span></div>
     <div class="stat ok"><b id="sActive">—</b><span>شغال</span></div>
-    <div class="stat bad"><b id="sDead">—</b><span>منتهي / موقوف</span></div>
+    <div class="stat bad"><b id="sDead">—</b><span>منتهي / موقوف / بدون اشتراك</span></div>
     <div class="stat warn"><b id="sSoon">—</b><span>بينتهي في ٧ أيام</span></div>
     <div class="stat"><b id="sTrial">—</b><span>تجارب مجانية</span></div>
   </div>
@@ -178,8 +178,7 @@
   <div id="list"></div>
 
   <div class="note">
-    التفعيل بيدّي العميل مدة الباقة من تاريخ اليوم (أو من آخر يوم في اشتراكه لو لسه شغال).<br>
-    الباقات والأسعار متعرّفة في أول الملف ده (CFG.plans).
+    التفعيل بيدّي العميل مدة الباقة من تاريخ اليوم (أو من آخر يوم في اشتراكه لو لسه شغال).
   </div>
 </div>
 
@@ -209,7 +208,7 @@ const CLINIC_URL = 'https://ah890364-cloud.github.io/fursan-clinic-system/';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, doc, updateDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, doc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const app = initializeApp(CFG.firebase);
 const auth = getAuth(app);
@@ -313,6 +312,14 @@ async function load(){
   $('#list').innerHTML = '<div class="empty">بنجيب الحسابات…</div>';
   try{
     const snap = await getDocs(collection(db, 'restaurants'));
+    const mem = {};
+    try{
+      const msnap = await getDocs(collection(db, 'members'));
+      msnap.forEach(m => {
+        const md = m.data() || {};
+        if(md.rid && (!mem[md.rid] || md.role === 'owner')) mem[md.rid] = { email: md.email || '', name: md.name || '' };
+      });
+    }catch(e){ console.warn('members', e); }
     rows = [];
     snap.forEach(d => {
       const data = d.data() || {};
@@ -321,7 +328,8 @@ async function load(){
         trial: !!(data.sub && data.sub.trial),
         phone: String(data.ownerPhone || (data.trial && data.trial.phone) || (data.settings && data.settings.phone) || ''),
         usage: data.usage || null,
-        started: (data.sub && data.sub.start) || data.createdAt || 0 });
+        started: (data.sub && data.sub.start) || data.createdAt || 0,
+        email: (mem[d.id] && mem[d.id].email) || '' });
     });
     render();
     loadCodes();
@@ -401,7 +409,7 @@ function render(){
   rows.forEach(r => {
     const s = stateOf(r);
     if(s.key === 'active'){ active++; if(daysLeft(r.sub) <= 7) soon++; }
-    else if(s.key === 'expired' || s.key === 'stopped') dead++;
+    else dead++;  /* منتهي + موقوف + بدون اشتراك */
     if(r.trial && (s.key === 'active')) trials++;
   });
   $('#sTrial').textContent = trials;
@@ -446,6 +454,7 @@ function render(){
       <div class="cmid">
         <span class="pill ${s.cls}">${s.text}</span>
         ${r.phone ? `<span>موبايل <b dir="ltr">${esc(localPhone(r.phone))}</b></span>` : ''}
+        <span>إيميل <b dir="ltr" style="font-size:11.5px">${esc(r.email || '—')}</b></span>
         ${r.trial ? `<span>بدأ <b>${r.started ? fmtDate(r.started) : '—'}</b></span>` : ''}
         ${r.trial && r.usage && r.usage.cap ? `<span>استخدم <b>${n(r.usage.orders)}/${n(r.usage.cap)}</b></span>` : ''}
         <span>ينتهي <b>${sub.end ? fmtDate(sub.end) : '—'}</b></span>
@@ -459,6 +468,7 @@ function render(){
           ? '<button class="run" data-act="run">تشغيل</button>'
           : '<button class="stop" data-act="stop">إيقاف</button>'}
         ${r.phone ? `<a class="open" href="https://wa.me/${esc(String(r.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}
+        <button data-act="del" style="color:#ff9b8a;border-color:rgba(255,110,90,.35);background:rgba(255,110,90,.06)">حذف الحساب</button>
         <a class="open" href="${r.clinic ? CLINIC_URL : REST_URL}" target="_blank" rel="noopener">فتح النظام</a>
       </div>
     </div>`;
@@ -505,6 +515,7 @@ $('#list').addEventListener('click', async ev => {
     if(act === 'add') await activate(row, btn.getAttribute('data-plan'));
     else if(act === 'stop') await setStatus(row, 'stopped');
     else if(act === 'run') await setStatus(row, 'active');
+    else if(act === 'del') await removeAccount(row);
     render();
   }catch(e){
     const c = (e && e.code) || '';
@@ -530,6 +541,24 @@ async function activate(row, planId){
   await updateDoc(doc(db, 'restaurants', row.code), { sub });
   row.sub = sub; row.data.sub = sub;
   toast('اتفعّل: ' + row.name + ' · ' + plan.label + ' · لحد ' + fmtDate(sub.end));
+}
+
+/* حذف الحساب: بيمسح بيانات النشاط والعضوية من السيرفر.
+   حساب الدخول نفسه (الإيميل/الباسورد) في Firebase Authentication
+   بيتشال من كونسول فايربيز — المتصفح مش قادر يمسحه. */
+async function removeAccount(row){
+  if(!confirm('حذف «' + row.name + '» نهائي؟\nالبيانات كلها هتتشال ومش هينفع ترجع.')) return;
+  if(!confirm('تأكيد أخير: امسح ' + row.code + ' خلاص؟')) return;
+  await deleteDoc(doc(db, 'restaurants', row.code));
+  try{
+    const msnap = await getDocs(collection(db, 'members'));
+    const jobs = [];
+    msnap.forEach(m => { if((m.data() || {}).rid === row.code) jobs.push(deleteDoc(doc(db, 'members', m.id))); });
+    await Promise.all(jobs);
+  }catch(e){ console.warn('members del', e); }
+  rows = rows.filter(r => r.code !== row.code);
+  render();
+  toast('اتحذف: ' + row.name + ' — افتح كونسول فايربيز وشيل حساب الدخول من Authentication');
 }
 
 async function setStatus(row, status){

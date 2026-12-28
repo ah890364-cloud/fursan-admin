@@ -274,6 +274,13 @@ onAuthStateChanged(auth, async u => {
     $('#app').classList.add('hide');
     return;
   }
+  if(u.isAnonymous || !u.email){
+    try{ await signOut(auth); }catch(e){}
+    $('#login').classList.remove('hide');
+    $('#app').classList.add('hide');
+    $('#err').textContent = '';
+    return;
+  }
   if(!isOwner(u)){
     $('#login').classList.remove('hide');
     $('#app').classList.add('hide');

@@ -97,6 +97,22 @@
   .cacts button.run{color:#8ff0b3;border-color:rgba(80,220,140,.35);background:rgba(80,220,140,.08)}
   .cacts a.open{font:inherit;font-size:12px;font-weight:800;padding:9px 11px;border-radius:11px;
     border:1px dashed var(--line);color:var(--mut);text-decoration:none}
+  .codes{background:linear-gradient(180deg,var(--card),#0b0a08);border:1px solid var(--line);
+    border-radius:16px;padding:13px;margin-bottom:12px}
+  .codeshead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .codeshead b{font-size:14.5px;color:var(--gold2)}
+  .mut2{font-size:11px;color:var(--mut)}
+  .genrow{display:flex;gap:7px;flex-wrap:wrap}
+  .gen{font:inherit;font-size:12.5px;font-weight:900;padding:9px 12px;border-radius:11px;cursor:pointer;
+    background:linear-gradient(180deg,rgba(246,223,160,.16),rgba(217,178,95,.08));color:var(--gold2);border:1px solid var(--line)}
+  .codeslist{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+  .coderow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.03);
+    border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:12px;color:var(--mut)}
+  .coderow .cc{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:900;color:#fff;direction:ltr}
+  .coderow .cp{font:inherit;font-size:11px;font-weight:800;background:transparent;color:var(--gold2);
+    border:1px solid var(--line);border-radius:8px;padding:4px 9px;cursor:pointer}
+  .coderow .ok{color:#8ff0b3}
+  .coderow .no{color:#ffd479}
   .empty{text-align:center;color:var(--mut);font-size:13px;padding:26px 10px;line-height:1.8}
   .note{font-size:11.5px;color:#8a7d61;line-height:1.8;margin-top:16px;text-align:center}
   .toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--gold2);color:#151009;
@@ -144,6 +160,19 @@
     <button class="mini" data-f="dead">محتاج تفعيل</button>
   </div>
 
+  <div class="codes">
+    <div class="codeshead">
+      <b>أكواد التفعيل</b>
+      <span class="mut2">كود مرة واحدة — العميل بيكتبه في شاشة التجديد</span>
+    </div>
+    <div class="genrow">
+      <button class="gen" data-gen="m1">كود شهر</button>
+      <button class="gen" data-gen="m3">كود ٣ شهور</button>
+      <button class="gen" data-gen="y1">كود سنة</button>
+    </div>
+    <div id="codesList" class="codeslist"></div>
+  </div>
+
   <div id="list"></div>
 
   <div class="note">
@@ -178,7 +207,7 @@ const CLINIC_URL = 'https://ah890364-cloud.github.io/fursan-clinic-system/';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, doc, updateDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const app = initializeApp(CFG.firebase);
 const auth = getAuth(app);
@@ -208,6 +237,7 @@ function toast(t){ const el = $('#toast'); el.textContent = t; el.className = 't
 
 /* ============ الحالة ============ */
 let rows = [];
+let codes = [];
 let filter = 'all';
 let qtext = '';
 let loading = false;
@@ -281,6 +311,7 @@ async function load(){
         clinic: String(data.product || '') === 'clinic', sub: data.sub || null });
     });
     render();
+    loadCodes();
   }catch(e){
     const c = (e && e.code) || '';
     $('#list').innerHTML = '<div class="empty">مش قادر أقرا الحسابات (' + esc(c || 'خطأ') +
@@ -299,6 +330,50 @@ function stateOf(r){
   if(st === 'expired') return { key:'expired', cls:'bad', text:'منتهي' };
   const d = daysLeft(r.sub);
   return { key:'active', cls: d <= 7 ? 'warn' : 'ok', text: 'شغال · باقي ' + d + ' يوم' };
+}
+
+const CODE_ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
+function newCode(){
+  let s = '';
+  for(let i=0;i<6;i++) s += CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];
+  return 'FRS-' + s;
+}
+async function loadCodes(){
+  try{
+    const snap = await getDocs(collection(db, 'codes'));
+    codes = [];
+    snap.forEach(d => codes.push(Object.assign({id:d.id}, d.data())));
+    codes.sort((a,b) => n(b.createdAt) - n(a.createdAt));
+    renderCodes();
+  }catch(e){
+    $('#codesList').innerHTML = '<div class="mut2">مش قادر أجيب الأكواد (' + esc((e&&e.code)||'') + ')</div>';
+  }
+}
+function renderCodes(){
+  const box = $('#codesList');
+  if(!box) return;
+  if(!codes.length){ box.innerHTML = '<div class="mut2">مفيش أكواد لسه — دوس «كود شهر» وجرّب.</div>'; return; }
+  box.innerHTML = codes.slice(0, 40).map(c => {
+    const st = c.used
+      ? '<span class="ok">اتستخدم · ' + esc(c.usedBy || '') + ' · ' + fmtDate(c.usedAt) + '</span>'
+      : '<span class="no">متاح</span>';
+    return '<div class="coderow"><span class="cc">' + esc(c.id) + '</span>' +
+      '<button class="cp" data-copy="' + esc(c.id) + '">نسخ</button>' +
+      '<span>' + esc(c.planLabel || (n(c.months) + ' شهر')) + '</span>' + st + '</div>';
+  }).join('');
+}
+async function makeCode(planId){
+  const plan = CFG.plans.find(p => p.id === planId);
+  if(!plan) return;
+  let code = newCode();
+  for(let i=0;i<3 && codes.some(c => c.id === code);i++) code = newCode();
+  await setDoc(doc(db, 'codes', code), {
+    code: code, plan: plan.id, planLabel: plan.label, months: plan.months,
+    used: false, createdAt: Date.now(), by: 'owner'
+  });
+  codes.unshift({ id: code, plan: plan.id, planLabel: plan.label, months: plan.months, used: false, createdAt: Date.now() });
+  renderCodes();
+  toast('كود ' + plan.label + ': ' + code);
 }
 
 function render(){
@@ -371,6 +446,23 @@ document.querySelectorAll('[data-f]').forEach(b => {
     document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
     render();
   });
+});
+
+document.addEventListener('click', async ev => {
+  const g = ev.target.closest('button[data-gen]');
+  if(g){
+    g.disabled = true;
+    try{ await makeCode(g.getAttribute('data-gen')); }
+    catch(e){ toast('مش تم: ' + ((e&&e.code)||'')); }
+    finally{ g.disabled = false; }
+    return;
+  }
+  const cp = ev.target.closest('button[data-copy]');
+  if(cp){
+    try{ await navigator.clipboard.writeText(cp.getAttribute('data-copy')); toast('اتنسخ'); }
+    catch(e){ toast('مش عارف أنسخ'); }
+    return;
+  }
 });
 
 $('#list').addEventListener('click', async ev => {

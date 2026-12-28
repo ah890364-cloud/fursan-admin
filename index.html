@@ -132,10 +132,12 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
     <div class="kicker">الفـرسـان</div>
     <h1>لوحة الاشتراكات</h1>
     <p>دخول المالك بس. من هنا بتشوف كل المطاعم والعيادات وبتفعّل الاشتراكات.</p>
-    <div class="field"><label>إيميل المالك</label><input id="em" type="email" dir="ltr" style="text-align:start" autocomplete="username" placeholder="ah890364@gmail.com"></div>
-    <div class="field"><label>الباسورد</label><input id="pw" type="password" dir="ltr" style="text-align:start" autocomplete="current-password" placeholder="الباسورد"></div>
+    <form id="loginForm" method="post" action="#" autocomplete="on" novalidate>
+    <div class="field"><label for="em">إيميل المالك</label><input id="em" name="username" type="email" dir="ltr" style="text-align:start" autocomplete="username" placeholder="ah890364@gmail.com"></div>
+    <div class="field"><label for="pw">الباسورد</label><input id="pw" name="password" type="password" dir="ltr" style="text-align:start" autocomplete="current-password" placeholder="الباسورد"></div>
     <div class="err" id="err"></div>
-    <button class="btn gold" id="go">دخول</button>
+    <button class="btn gold" id="go" type="submit">دخول</button>
+    </form>
   </div>
 </div>
 
@@ -249,7 +251,7 @@ let loading = false;
 /* ============ الدخول ============ */
 function isOwner(u){ return !!u && String(u.email || '').toLowerCase() === CFG.ownerEmail.toLowerCase(); }
 
-$('#go').addEventListener('click', doLogin);
+$('#loginForm').addEventListener('submit', function(e){ e.preventDefault(); doLogin(); });
 $('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#pw').focus(); });
 $('#out').addEventListener('click', () => signOut(auth).catch(() => {}));
@@ -295,7 +297,7 @@ onAuthStateChanged(auth, async u => {
     $('#login').classList.remove('hide');
     $('#app').classList.add('hide');
     $('#err').innerHTML = 'إيميلك لسه مش متأكد. افتح اللينك اللي اتبعت على ' + esc(CFG.ownerEmail) +
-      ' وبعدها ادخل تاني. <button class="btn ghost" id="sendv" style="margin-top:10px">ابعت إيميل التأكيد تاني</button>';
+      ' وبعدها ادخل تاني. <button class="btn ghost" type="button" id="sendv" style="margin-top:10px">ابعت إيميل التأكيد تاني</button>';
     const b = $('#sendv');
     if(b) b.addEventListener('click', async () => {
       try{ await sendEmailVerification(u); toast('اتبعت — بص على الإنبوكس'); }

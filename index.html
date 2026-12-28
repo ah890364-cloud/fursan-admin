@@ -123,14 +123,6 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
     .stats{grid-template-columns:repeat(2,1fr)}
     .nm{font-size:14.5px}
   }
-
-.claim{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px dashed rgba(255,255,255,.08)}
-.claim .cl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.claim .cl b{font-size:13.5px}
-.claim .cl span{font-size:11.5px;color:#9b9484}
-.claim.done{opacity:.55}
-.clok{font-size:11px;font-weight:800;color:#bdf3d7;border:1px solid rgba(62,201,138,.45);background:rgba(62,201,138,.12);
-  padding:5px 9px;border-radius:999px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -171,14 +163,6 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
     <button class="mini" data-f="clinic">عيادات</button>
     <button class="mini" data-f="trial">تجارب</button>
     <button class="mini" data-f="dead">محتاج تفعيل</button>
-  </div>
-
-  <div class="codes" id="claimsBox">
-    <div class="codeshead">
-      <b>اللي قالوا إنهم دفعوا</b>
-      <span class="mut2">من صفحة الأسعار — راجع صورة التحويل وبعدين أكّد</span>
-    </div>
-    <div id="claimsList" class="mut2" style="padding:10px 2px">بيتحمّل…</div>
   </div>
 
   <div class="codes">
@@ -344,7 +328,6 @@ async function load(){
     rows = [];
     snap.forEach(d => {
       const data = d.data() || {};
-      if(data.deleted) return;   /* حساب متحوّل لعلامة حذف — مش بيظهر في اللوحة */
       rows.push({ code: d.id, data, name: (data.settings && data.settings.name) || d.id,
         clinic: String(data.product || '') === 'clinic', sub: data.sub || null,
         trial: !!(data.sub && data.sub.trial),
@@ -383,9 +366,8 @@ function localPhone(d){
 }
 const CODE_ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
 function newCode(){
-  /* ١٢ حرف عشوائي (والكود القديم ٦ حروف يفضل شغال زي ما هو) */
   let s = '';
-  for(let i=0;i<12;i++) s += CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];
+  for(let i=0;i<6;i++) s += CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];
   return 'FRS-' + s;
 }
 async function loadCodes(){
@@ -395,7 +377,6 @@ async function loadCodes(){
     snap.forEach(d => codes.push(Object.assign({id:d.id}, d.data())));
     codes.sort((a,b) => n(b.createdAt) - n(a.createdAt));
     renderCodes();
-  loadClaims();
   }catch(e){
     $('#codesList').innerHTML = '<div class="mut2">مش قادر أجيب الأكواد (' + esc((e&&e.code)||'') + ')</div>';
   }
@@ -425,35 +406,6 @@ async function makeCode(planId){
   codes.unshift({ id: code, plan: plan.id, planLabel: plan.label, months: plan.months, used: false, createdAt: Date.now() });
   renderCodes();
   toast('كود ' + plan.label + ': ' + code);
-}
-
-async function loadClaims(){
-  const box = document.getElementById('claimsList');
-  if(!box) return;
-  try{
-    const snap = await getDocs(collection(db, 'payClaims'));
-    const list = [];
-    snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
-    list.sort((a,b) => String(b.at||'').localeCompare(String(a.at||'')));
-    if(!list.length){ box.innerHTML = '<div style="padding:8px 2px">مفيش طلبات دفع لسه.</div>'; return; }
-    box.innerHTML = list.map(c => {
-      const when = c.at ? new Date(c.at) : null;
-      const dateTxt = when ? (when.getDate()+'/'+(when.getMonth()+1)+'/'+when.getFullYear()) : '—';
-      const done = c.status === 'confirmed';
-      return '<div class="claim' + (done ? ' done' : '') + '">' +
-        '<div class="cl"><b>' + (c.name||'—') + '</b><span>' + (c.systemName||c.system||'') + ' · ' + (c.plan||'') + ' · ' + (c.amount||'') + ' ج</span>' +
-        '<span class="mut2">' + (c.phone||'') + ' · ' + dateTxt + '</span></div>' +
-        (done ? '<span class="clok">متأكد</span>' : '<button class="mini on claimok" data-id="' + c.id + '">تم التأكيد</button>') +
-      '</div>';
-    }).join('');
-    box.querySelectorAll('.claimok').forEach(b => {
-      b.addEventListener('click', async function(){
-        b.disabled = true; b.textContent = '…';
-        try{ await updateDoc(doc(db, 'payClaims', b.getAttribute('data-id')), { status: 'confirmed', confirmedAt: new Date().toISOString() }); loadClaims(); }
-        catch(e){ b.disabled = false; b.textContent = 'تم التأكيد'; toast('حصلت مشكلة، جرّب تاني'); }
-      });
-    });
-  }catch(e){ box.innerHTML = '<div style="padding:8px 2px">تعذّر تحميل الطلبات.</div>'; }
 }
 
 function render(){
@@ -600,13 +552,18 @@ async function activate(row, planId){
    حساب الدخول نفسه (الإيميل/الباسورد) في Firebase Authentication
    بيتشال من كونسول فايربيز — المتصفح مش قادر يمسحه. */
 async function removeAccount(row){
-  if(!confirm('حذف «' + row.name + '»؟\nالحساب هيختفي من اللوحة ومن التطبيق، والبيانات بتفضل على السيرفر للرجوع.')) return;
-  await updateDoc(doc(db, 'restaurants', row.code), {
-    deleted: true, deletedAt: Date.now(), deletedBy: (auth.currentUser && auth.currentUser.uid) || ''
-  });
+  if(!confirm('حذف «' + row.name + '» نهائي؟\nالبيانات كلها هتتشال ومش هينفع ترجع.')) return;
+  if(!confirm('تأكيد أخير: امسح ' + row.code + ' خلاص؟')) return;
+  await deleteDoc(doc(db, 'restaurants', row.code));
+  try{
+    const msnap = await getDocs(collection(db, 'members'));
+    const jobs = [];
+    msnap.forEach(m => { if((m.data() || {}).rid === row.code) jobs.push(deleteDoc(doc(db, 'members', m.id))); });
+    await Promise.all(jobs);
+  }catch(e){ console.warn('members del', e); }
   rows = rows.filter(r => r.code !== row.code);
   render();
-  toast('اتحذف: ' + row.name + ' — البيانات لسه على السيرفر، والرجوع بتغيير العلامة');
+  toast('اتحذف: ' + row.name + ' — افتح كونسول فايربيز وشيل حساب الدخول من Authentication');
 }
 
 async function setStatus(row, status){

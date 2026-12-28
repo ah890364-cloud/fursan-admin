@@ -433,6 +433,7 @@ function render(){
         <span>ينتهي <b>${sub.end ? fmtDate(sub.end) : '—'}</b></span>
         <span>آخر دفعة <b>${last}</b></span>
         <span>دفعات <b>${n(sub.payCount) || 0}</b></span>
+        <span>اتعمل <b>${r.data.updatedAt ? fmtDate(r.data.updatedAt) : '—'}</b></span>
       </div>
       <div class="cacts">
         ${CFG.plans.map(p => `<button data-act="add" data-plan="${p.id}">+ ${esc(p.label)}</button>`).join('')}

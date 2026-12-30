@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<title>لوحة الفرسان — الاشتراكات</title>
+<style>
+  :root{
+    --gold:#d9b25f; --gold2:#f6dfa0; --gold3:#a87f2c;
+    --bg:#08080a; --card:#12110d; --card2:#171509;
+    --line:rgba(217,178,95,.22); --txt:#f2e8cf; --mut:#a99b7c;
+  }
+b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(circle at 50% -10%,#241d0e 0%,#0d0c09 45%,#050506 100%);
+    color:var(--txt);min-height:100vh;
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;padding:0 0 40px;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 14px}
+  .hide{display:none !important}
+
+  /* ---------- الدخول ---------- */
+  #login{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px 14px}
+  .box{
+    width:100%;max-width:390px;background:linear-gradient(180deg,rgba(26,22,14,.97),rgba(9,9,9,.99));
+    border:1px solid var(--line);border-radius:22px;padding:26px 18px 20px;text-align:center;
+    box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(246,223,160,.12);
+  }
+  .kicker{font-size:11px;letter-spacing:4px;color:var(--gold3);font-weight:800}
+  .box h1{font-size:23px;margin:8px 0 4px;color:var(--gold2);font-weight:900}
+  .box p{font-size:13px;color:var(--mut);margin:0 0 16px;line-height:1.7}
+  .field{text-align:right;margin-bottom:10px}
+  .field label{display:block;font-size:12px;color:var(--mut);margin-bottom:6px;font-weight:700}
+  .field input{
+    width:100%;background:#0c0b08;border:1px solid var(--line);border-radius:12px;
+    padding:13px 12px;color:#fff;font:inherit;font-size:15px;
+  }
+  .field input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,178,95,.13)}
+  .btn{
+    display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:15px;
+    font-weight:900;cursor:pointer;margin-top:10px;
+  }
+  .btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#151009}
+  .btn.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);font-size:13px;padding:11px}
+  .err{color:#ff9b8a;font-size:12.5px;min-height:18px;margin-top:8px;line-height:1.6}
+
+  /* ---------- الهيدر ---------- */
+  .top{display:flex;align-items:center;gap:10px;padding:18px 0 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .top .ttl{flex:1;text-align:right}
+  .top h1{font-size:18px;margin:2px 0 0;color:var(--gold2);font-weight:900}
+  .top .k{font-size:10px;letter-spacing:3px;color:var(--gold3);font-weight:800}
+  .mini{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:10px;
+    padding:8px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .mini.on{border-color:var(--gold);color:var(--gold2);background:rgba(217,178,95,.10)}
+
+  /* ---------- الإحصائيات ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 6px;text-align:center}
+  .stat b{display:block;font-size:19px;font-weight:900;color:var(--gold2)}
+  .stat span{font-size:10.5px;color:var(--mut);display:block;margin-top:3px;line-height:1.3}
+  .stat.ok b{color:#7fe0a3}
+  .stat.bad b{color:#ff9b8a}
+  .stat.warn b{color:#ffd479}
+
+  /* ---------- أدوات ---------- */
+  .tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .tools input{flex:1;min-width:150px;background:#0c0b08;border:1px solid var(--line);border-radius:12px;
+    padding:12px;color:#fff;font:inherit;font-size:14px}
+  .tools input:focus{outline:0;border-color:var(--gold)}
+
+  /* ---------- كروت الحسابات ---------- */
+  .card{background:linear-gradient(180deg,var(--card),#0b0a08);border:1px solid var(--line);
+    border-radius:16px;padding:13px 13px 12px;margin-bottom:10px}
+  .card.dead{border-color:rgba(255,120,100,.35)}
+  .card.soon{border-color:rgba(255,212,121,.35)}
+  .chead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .kind{font-size:10px;font-weight:900;letter-spacing:.5px;padding:4px 9px;border-radius:99px;
+    border:1px solid var(--line);color:var(--gold2);background:rgba(217,178,95,.08)}
+  .kind.clinic{color:#9fd8ff;border-color:rgba(120,190,255,.3);background:rgba(120,190,255,.07)}
+  .nm{flex:1;font-size:15.5px;font-weight:900;min-width:120px}
+  .cd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--mut);direction:ltr}
+  .cmid{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 11px;font-size:12.5px;color:var(--mut)}
+  .cmid b{color:var(--txt);font-weight:800}
+  .pill{font-size:11.5px;font-weight:900;padding:3px 10px;border-radius:99px;border:1px solid transparent}
+  .pill.ok{color:#8ff0b3;background:rgba(80,220,140,.10);border-color:rgba(80,220,140,.3)}
+  .pill.bad{color:#ff9b8a;background:rgba(255,110,90,.10);border-color:rgba(255,110,90,.3)}
+  .pill.warn{color:#ffd479;background:rgba(255,212,121,.10);border-color:rgba(255,212,121,.3)}
+  .pill.none{color:var(--mut);background:rgba(255,255,255,.04);border-color:var(--line)}
+  .cacts{display:flex;gap:7px;flex-wrap:wrap}
+  .cacts button{font:inherit;font-size:12.5px;font-weight:900;padding:9px 12px;border-radius:11px;cursor:pointer;
+    background:rgba(217,178,95,.10);color:var(--gold2);border:1px solid var(--line)}
+  .cacts button:hover{background:rgba(217,178,95,.2)}
+  .cacts button.stop{color:#ff9b8a;border-color:rgba(255,110,90,.35);background:rgba(255,110,90,.08)}
+  .cacts button.run{color:#8ff0b3;border-color:rgba(80,220,140,.35);background:rgba(80,220,140,.08)}
+  .cacts a.open{font:inherit;font-size:12px;font-weight:800;padding:9px 11px;border-radius:11px;
+    border:1px dashed var(--line);color:var(--mut);text-decoration:none}
+  .codes{background:linear-gradient(180deg,var(--card),#0b0a08);border:1px solid var(--line);
+    border-radius:16px;padding:13px;margin-bottom:12px}
+  .codeshead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .codeshead b{font-size:14.5px;color:var(--gold2)}
+  .mut2{font-size:11px;color:var(--mut)}
+  .genrow{display:flex;gap:7px;flex-wrap:wrap}
+  .gen{font:inherit;font-size:12.5px;font-weight:900;padding:9px 12px;border-radius:11px;cursor:pointer;
+    background:linear-gradient(180deg,rgba(246,223,160,.16),rgba(217,178,95,.08));color:var(--gold2);border:1px solid var(--line)}
+  .codeslist{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+  .coderow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.03);
+    border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:12px;color:var(--mut)}
+  .coderow .cc{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:900;color:#fff;direction:ltr}
+  .coderow .cp{font:inherit;font-size:11px;font-weight:800;background:transparent;color:var(--gold2);
+    border:1px solid var(--line);border-radius:8px;padding:4px 9px;cursor:pointer}
+  .coderow .ok{color:#8ff0b3}
+  .coderow .no{color:#ffd479}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:26px 10px;line-height:1.8}
+  .note{font-size:11.5px;color:#8a7d61;line-height:1.8;margin-top:16px;text-align:center}
+  .toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--gold2);color:#151009;
+    font-size:13px;font-weight:900;padding:11px 18px;border-radius:99px;z-index:99;opacity:0;transition:.2s;pointer-events:none}
+  .toast.on{opacity:1}
+  @media(max-width:430px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .nm{font-size:14.5px}
+  }
+</style>
+</head>
+<body>
+
+<div id="login" class="wrap">
+  <div class="box">
+    <div class="kicker">الفـرسـان</div>
+    <h1>لوحة الاشتراكات</h1>
+    <p>دخول المالك بس. من هنا بتشوف كل المطاعم والعيادات وبتفعّل الاشتراكات.</p>
+    <form id="loginForm" method="post" action="#" autocomplete="on" novalidate>
+    <div class="field"><label for="em">إيميل المالك</label><input id="em" name="username" type="email" dir="ltr" style="text-align:start" autocomplete="username" placeholder="ah890364@gmail.com"></div>
+    <div class="field"><label for="pw">الباسورد</label><input id="pw" name="password" type="password" dir="ltr" style="text-align:start" autocomplete="current-password" placeholder="الباسورد"></div>
+    <div class="err" id="err"></div>
+    <button class="btn gold" id="go" type="submit">دخول</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="wrap hide">
+  <div class="top">
+    <div class="ttl"><div class="k">الفـرسـان</div><h1>لوحة الاشتراكات</h1></div>
+    <button class="mini" id="refresh">تحديث</button>
+    <button class="mini" id="out">خروج</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sAll">—</b><span>إجمالي الحسابات</span></div>
+    <div class="stat ok"><b id="sActive">—</b><span>شغال</span></div>
+    <div class="stat bad"><b id="sDead">—</b><span>منتهي / موقوف / بدون اشتراك</span></div>
+    <div class="stat warn"><b id="sSoon">—</b><span>بينتهي في ٧ أيام</span></div>
+    <div class="stat"><b id="sTrial">—</b><span>تجارب مجانية</span></div>
+  </div>
+
+  <div class="tools">
+    <input id="q" placeholder="دور بالاسم أو الكود…" autocomplete="off">
+    <button class="mini on" data-f="all">الكل</button>
+    <button class="mini" data-f="rest">مطاعم</button>
+    <button class="mini" data-f="clinic">عيادات</button>
+    <button class="mini" data-f="trial">تجارب</button>
+    <button class="mini" data-f="dead">محتاج تفعيل</button>
+  </div>
+
+  <div class="codes">
+    <div class="codeshead">
+      <b>أكواد التفعيل</b>
+      <span class="mut2">كود مرة واحدة — العميل بيكتبه في شاشة التجديد</span>
+    </div>
+    <div class="genrow">
+      <button class="gen" data-gen="m1">كود شهر</button>
+      <button class="gen" data-gen="m3">كود ٣ شهور</button>
+      <button class="gen" data-gen="y1">كود سنة</button>
+    </div>
+    <div id="codesList" class="codeslist"></div>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="note">
+    التفعيل بيدّي العميل مدة الباقة من تاريخ اليوم (أو من آخر يوم في اشتراكه لو لسه شغال).
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ============ إعدادات ============ */
+const CFG = {
+  firebase: {
+    apiKey: "AIzaSyDANyJa44xjIdjTXd3HtVWOkS9K_FmVHsI",
+    authDomain: "fursan-restaurant.firebaseapp.com",
+    projectId: "fursan-restaurant",
+    storageBucket: "fursan-restaurant.firebasestorage.app",
+    messagingSenderId: "553726757366",
+    appId: "1:553726757366:web:bfffae858f274605d51fd7"
+  },
+  ownerEmail: 'ah890364@gmail.com',
+  plans: [
+    { id: 'm1', label: 'شهر · فرع', months: 1, price: 500 },
+    { id: 'm3', label: '٣ شهور · فرع', months: 3, price: 1350 },
+    { id: 'y1', label: 'سنة · فرع', months: 12, price: 4000 },
+    { id: 'b2', label: 'فرعين · شهر', months: 1, price: 900 },
+    { id: 'b3', label: '٣ فروع · شهر', months: 1, price: 1500 }
+  ]
+};
+
+const REST_URL = 'https://ah890364-cloud.github.io/fursan-restaurant-system/';
+const CLINIC_URL = 'https://ah890364-cloud.github.io/fursan-clinic-system/';
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, doc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+
+const app = initializeApp(CFG.firebase);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ============ أدوات ============ */
+const $ = s => document.querySelector(s);
+const n = v => { const x = Number(v); return isFinite(x) ? x : 0; };
+const DAY = 86400000;
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(v){ const x = n(v); try { return x.toLocaleString('ar-EG') + ' ج'; } catch(e){ return x + ' ج'; } }
+function fmtDate(ts){ const t = n(ts); if(!t) return '—';
+  try { return new Date(t).toLocaleDateString('ar-EG', {day:'numeric', month:'long', year:'numeric'}); }
+  catch(e){ return new Date(t).toLocaleDateString(); } }
+function addMonths(ts, months){ const d = new Date(n(ts) || Date.now()); const day = d.getDate();
+  d.setMonth(d.getMonth() + n(months)); if(d.getDate() < day) d.setDate(0); return d.getTime(); }
+function statusOf(sub){
+  if(!sub || !n(sub.end)) return 'none';
+  if(String(sub.status || 'active') === 'stopped') return 'stopped';
+  if(n(sub.end) <= Date.now()) return 'expired';
+  return 'active';
+}
+function daysLeft(sub){ const e = n(sub && sub.end); return e ? Math.ceil((e - Date.now())/DAY) : 0; }
+let toastT = null;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.className = 'toast on';
+  clearTimeout(toastT); toastT = setTimeout(() => el.className = 'toast', 1800); }
+
+/* ============ الحالة ============ */
+let rows = [];
+let codes = [];
+let filter = 'all';
+let qtext = '';
+let loading = false;
+
+/* ============ الدخول ============ */
+function isOwner(u){ return !!u && String(u.email || '').toLowerCase() === CFG.ownerEmail.toLowerCase(); }
+
+$('#loginForm').addEventListener('submit', function(e){ e.preventDefault(); doLogin(); });
+$('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+$('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#pw').focus(); });
+$('#out').addEventListener('click', () => signOut(auth).catch(() => {}));
+$('#refresh').addEventListener('click', load);
+
+async function doLogin(){
+  const em = ($('#em').value || '').trim();
+  const pw = $('#pw').value || '';
+  $('#err').textContent = '';
+  if(!em || !pw){ $('#err').textContent = 'اكتب الإيميل والباسورد'; return; }
+  try{
+    await signInWithEmailAndPassword(auth, em, pw);
+  }catch(e){
+    const c = (e && e.code) || '';
+    if(c.includes('user-not-found')) $('#err').textContent = 'مفيش حساب بالإيميل ده. اعمل حساب المالك الأول من نظام المطاعم (مطعم جديد) بنفس الإيميل.';
+    else if(c.includes('wrong-password') || c.includes('invalid-credential')) $('#err').textContent = 'الباسورد غلط';
+    else if(c.includes('too-many-requests')) $('#err').textContent = 'محاولات كتير — استنى شوية';
+    else if(c.includes('network')) $('#err').textContent = 'النت مش شغال';
+    else $('#err').textContent = 'حصلت مشكلة: ' + c;
+  }
+}
+
+onAuthStateChanged(auth, async u => {
+  if(!u){
+    $('#login').classList.remove('hide');
+    $('#app').classList.add('hide');
+    return;
+  }
+  if(u.isAnonymous || !u.email){
+    try{ await signOut(auth); }catch(e){}
+    $('#login').classList.remove('hide');
+    $('#app').classList.add('hide');
+    $('#err').textContent = '';
+    return;
+  }
+  if(!isOwner(u)){
+    $('#login').classList.remove('hide');
+    $('#app').classList.add('hide');
+    $('#err').textContent = 'الحساب ده (' + u.email + ') مش حساب المالك. سجّل خروج وجرّب بإيميل المالك.';
+    return;
+  }
+  if(!u.emailVerified){
+    $('#login').classList.remove('hide');
+    $('#app').classList.add('hide');
+    $('#err').innerHTML = 'إيميلك لسه مش متأكد. افتح اللينك اللي اتبعت على ' + esc(CFG.ownerEmail) +
+      ' وبعدها ادخل تاني. <button class="btn ghost" type="button" id="sendv" style="margin-top:10px">ابعت إيميل التأكيد تاني</button>';
+    const b = $('#sendv');
+    if(b) b.addEventListener('click', async () => {
+      try{ await sendEmailVerification(u); toast('اتبعت — بص على الإنبوكس'); }
+      catch(e){ toast('مش عارف أبعت: ' + ((e && e.code) || '')); }
+    });
+    return;
+  }
+  $('#login').classList.add('hide');
+  $('#app').classList.remove('hide');
+  if(!rows.length) load();
+});
+
+/* ============ تحميل الحسابات ============ */
+async function load(){
+  if(loading) return;
+  loading = true;
+  $('#list').innerHTML = '<div class="empty">بنجيب الحسابات…</div>';
+  try{
+    const snap = await getDocs(collection(db, 'restaurants'));
+    const mem = {};
+    try{
+      const msnap = await getDocs(collection(db, 'members'));
+      msnap.forEach(m => {
+        const md = m.data() || {};
+        if(md.rid && (!mem[md.rid] || md.role === 'owner')) mem[md.rid] = { email: md.email || '', name: md.name || '' };
+      });
+    }catch(e){ console.warn('members', e); }
+    rows = [];
+    snap.forEach(d => {
+      const data = d.data() || {};
+      rows.push({ code: d.id, data, name: (data.settings && data.settings.name) || d.id,
+        clinic: String(data.product || '') === 'clinic', sub: data.sub || null,
+        trial: !!(data.sub && data.sub.trial),
+        phone: String(data.ownerPhone || (data.trial && data.trial.phone) || (data.settings && data.settings.phone) || ''),
+        usage: data.usage || null,
+        started: (data.sub && data.sub.start) || data.createdAt || 0,
+        email: (mem[d.id] && mem[d.id].email) || '' });
+    });
+    render();
+    loadCodes();
+  }catch(e){
+    const c = (e && e.code) || '';
+    $('#list').innerHTML = '<div class="empty">مش قادر أقرا الحسابات (' + esc(c || 'خطأ') +
+      ').<br>لو أول مرة: لازم قواعد السيرفر الجديدة تتنشر على Firebase.</div>';
+    console.warn('load', e);
+  }finally{
+    loading = false;
+  }
+}
+
+/* ============ العرض ============ */
+function stateOf(r){
+  const st = statusOf(r.sub);
+  if(st === 'none') return { key:'none', cls:'none', text:'بدون اشتراك' };
+  if(st === 'stopped') return { key:'stopped', cls:'bad', text:'موقوف' };
+  if(st === 'expired') return { key:'expired', cls:'bad', text:'منتهي' };
+  const d = daysLeft(r.sub);
+  if(r.trial) return { key:'active', cls: d <= 2 ? 'warn' : 'ok', text: 'تجربة · باقي ' + d + ' يوم' };
+  return { key:'active', cls: d <= 7 ? 'warn' : 'ok', text: 'شغال · باقي ' + d + ' يوم' };
+}
+
+function localPhone(d){
+  const v = String(d || '').replace(/\D/g, '');
+  if(v.indexOf('20') === 0 && v.length >= 12) return '0' + v.slice(2);
+  return v;
+}
+const CODE_ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
+function newCode(){
+  let s = '';
+  for(let i=0;i<6;i++) s += CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)];
+  return 'FRS-' + s;
+}
+async function loadCodes(){
+  try{
+    const snap = await getDocs(collection(db, 'codes'));
+    codes = [];
+    snap.forEach(d => codes.push(Object.assign({id:d.id}, d.data())));
+    codes.sort((a,b) => n(b.createdAt) - n(a.createdAt));
+    renderCodes();
+  }catch(e){
+    $('#codesList').innerHTML = '<div class="mut2">مش قادر أجيب الأكواد (' + esc((e&&e.code)||'') + ')</div>';
+  }
+}
+function renderCodes(){
+  const box = $('#codesList');
+  if(!box) return;
+  if(!codes.length){ box.innerHTML = '<div class="mut2">مفيش أكواد لسه — دوس «كود شهر» وجرّب.</div>'; return; }
+  box.innerHTML = codes.slice(0, 40).map(c => {
+    const st = c.used
+      ? '<span class="ok">اتستخدم · ' + esc(c.usedBy || '') + ' · ' + fmtDate(c.usedAt) + '</span>'
+      : '<span class="no">متاح</span>';
+    return '<div class="coderow"><span class="cc">' + esc(c.id) + '</span>' +
+      '<button class="cp" data-copy="' + esc(c.id) + '">نسخ</button>' +
+      '<span>' + esc(c.planLabel || (n(c.months) + ' شهر')) + '</span>' + st + '</div>';
+  }).join('');
+}
+async function makeCode(planId){
+  const plan = CFG.plans.find(p => p.id === planId);
+  if(!plan) return;
+  let code = newCode();
+  for(let i=0;i<3 && codes.some(c => c.id === code);i++) code = newCode();
+  await setDoc(doc(db, 'codes', code), {
+    code: code, plan: plan.id, planLabel: plan.label, months: plan.months,
+    used: false, createdAt: Date.now(), by: 'owner'
+  });
+  codes.unshift({ id: code, plan: plan.id, planLabel: plan.label, months: plan.months, used: false, createdAt: Date.now() });
+  renderCodes();
+  toast('كود ' + plan.label + ': ' + code);
+}
+
+function render(){
+  const all = rows.length;
+  let active = 0, dead = 0, soon = 0, trials = 0;
+  rows.forEach(r => {
+    const s = stateOf(r);
+    if(s.key === 'active'){ active++; if(daysLeft(r.sub) <= 7) soon++; }
+    else dead++;  /* منتهي + موقوف + بدون اشتراك */
+    if(r.trial && (s.key === 'active')) trials++;
+  });
+  $('#sTrial').textContent = trials;
+  $('#sAll').textContent = all;
+  $('#sActive').textContent = active;
+  $('#sDead').textContent = dead;
+  $('#sSoon').textContent = soon;
+
+  const q = qtext.trim().toLowerCase();
+  const list = rows.filter(r => {
+    const s = stateOf(r);
+    if(filter === 'rest' && r.clinic) return false;
+    if(filter === 'clinic' && !r.clinic) return false;
+    if(filter === 'trial' && !r.trial) return false;
+    if(filter === 'dead' && !(s.key === 'expired' || s.key === 'stopped' || s.key === 'none')) return false;
+    if(q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.phone.includes(q))) return false;
+    return true;
+  }).sort((a, b) => {
+    const rank = r => ({ expired:0, stopped:1, none:2, active:3 })[stateOf(r).key];
+    const d = rank(a) - rank(b);
+    if(d) return d;
+    return n(a.sub && a.sub.end) - n(b.sub && b.sub.end);
+  });
+
+  if(!list.length){
+    $('#list').innerHTML = '<div class="empty">مفيش حسابات بالفلتر ده.</div>';
+    return;
+  }
+  $('#list').innerHTML = list.map(r => {
+    const s = stateOf(r);
+    const sub = r.sub || {};
+    const last = sub.lastPay
+      ? fmtDate(sub.lastPay) + (sub.lastPlan ? ' · ' + esc(sub.lastPlan) : '') + (n(sub.amount) ? ' · ' + money(sub.amount) : '')
+      : '—';
+    const cls = (s.key === 'expired' || s.key === 'stopped') ? 'dead' : (s.key === 'active' && daysLeft(sub) <= 7 ? 'soon' : '');
+    return `<div class="card ${cls}" data-code="${esc(r.code)}">
+      <div class="chead">
+        <span class="kind ${r.clinic ? 'clinic' : ''}">${r.clinic ? 'عيادة' : 'مطعم'}</span>
+        <b class="nm">${esc(r.name)}</b>
+        <span class="cd">${esc(r.code)}</span>
+      </div>
+      <div class="cmid">
+        <span class="pill ${s.cls}">${s.text}</span>
+        ${r.phone ? `<span>موبايل <b dir="ltr">${esc(localPhone(r.phone))}</b></span>` : ''}
+        <span>إيميل <b dir="ltr" style="font-size:11.5px">${esc(r.email || '—')}</b></span>
+        ${r.trial ? `<span>بدأ <b>${r.started ? fmtDate(r.started) : '—'}</b></span>` : ''}
+        ${r.trial && r.usage && r.usage.cap ? `<span>استخدم <b>${n(r.usage.orders)}/${n(r.usage.cap)}</b></span>` : ''}
+        <span>ينتهي <b>${sub.end ? fmtDate(sub.end) : '—'}</b></span>
+        <span>آخر دفعة <b>${last}</b></span>
+        <span>دفعات <b>${n(sub.payCount) || 0}</b></span>
+        <span>اتعمل <b>${r.data.updatedAt ? fmtDate(r.data.updatedAt) : '—'}</b></span>
+      </div>
+      <div class="cacts">
+        ${CFG.plans.map(p => `<button data-act="add" data-plan="${p.id}">+ ${esc(p.label)}</button>`).join('')}
+        ${s.key === 'stopped'
+          ? '<button class="run" data-act="run">تشغيل</button>'
+          : '<button class="stop" data-act="stop">إيقاف</button>'}
+        ${r.phone ? `<a class="open" href="https://wa.me/${esc(String(r.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}
+        <button data-act="del" style="color:#ff9b8a;border-color:rgba(255,110,90,.35);background:rgba(255,110,90,.06)">حذف الحساب</button>
+        <a class="open" href="${r.clinic ? CLINIC_URL : REST_URL}" target="_blank" rel="noopener">فتح النظام</a>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ============ الأفعال ============ */
+$('#q').addEventListener('input', e => { qtext = e.target.value || ''; render(); });
+document.querySelectorAll('[data-f]').forEach(b => {
+  b.addEventListener('click', () => {
+    filter = b.getAttribute('data-f');
+    document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+});
+
+document.addEventListener('click', async ev => {
+  const g = ev.target.closest('button[data-gen]');
+  if(g){
+    g.disabled = true;
+    try{ await makeCode(g.getAttribute('data-gen')); }
+    catch(e){ toast('مش تم: ' + ((e&&e.code)||'')); }
+    finally{ g.disabled = false; }
+    return;
+  }
+  const cp = ev.target.closest('button[data-copy]');
+  if(cp){
+    try{ await navigator.clipboard.writeText(cp.getAttribute('data-copy')); toast('اتنسخ'); }
+    catch(e){ toast('مش عارف أنسخ'); }
+    return;
+  }
+});
+
+$('#list').addEventListener('click', async ev => {
+  const btn = ev.target.closest('button[data-act]');
+  if(!btn) return;
+  const card = btn.closest('[data-code]');
+  const code = card && card.getAttribute('data-code');
+  const row = rows.find(r => r.code === code);
+  if(!row) return;
+  const act = btn.getAttribute('data-act');
+  btn.disabled = true;
+  try{
+    if(act === 'add') await activate(row, btn.getAttribute('data-plan'));
+    else if(act === 'stop') await setStatus(row, 'stopped');
+    else if(act === 'run') await setStatus(row, 'active');
+    else if(act === 'del') await removeAccount(row);
+    render();
+  }catch(e){
+    const c = (e && e.code) || '';
+    toast(c === 'permission-denied' ? 'مرفوض — قواعد السيرفر مش محدثة' : 'مش تم: ' + (c || 'خطأ'));
+    console.warn('act', e);
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+async function activate(row, planId){
+  const plan = CFG.plans.find(p => p.id === planId);
+  if(!plan) return;
+  const cur = row.sub || {};
+  const now = Date.now();
+  const base = (statusOf(cur) === 'active' && n(cur.end) > now) ? n(cur.end) : now;
+  const sub = Object.assign({}, cur, {
+    plan: plan.id, planLabel: plan.label, status: 'active',
+    start: n(cur.start) || now, end: addMonths(base, plan.months),
+    lastPay: now, lastPlan: plan.label, amount: plan.price,
+    payCount: (n(cur.payCount) || 0) + 1, trial: false, by: 'owner'
+  });
+  await updateDoc(doc(db, 'restaurants', row.code), { sub });
+  row.sub = sub; row.data.sub = sub;
+  toast('اتفعّل: ' + row.name + ' · ' + plan.label + ' · لحد ' + fmtDate(sub.end));
+}
+
+/* حذف الحساب: بيمسح بيانات النشاط والعضوية من السيرفر.
+   حساب الدخول نفسه (الإيميل/الباسورد) في Firebase Authentication
+   بيتشال من كونسول فايربيز — المتصفح مش قادر يمسحه. */
+async function removeAccount(row){
+  if(!confirm('حذف «' + row.name + '» نهائي؟\nالبيانات كلها هتتشال ومش هينفع ترجع.')) return;
+  if(!confirm('تأكيد أخير: امسح ' + row.code + ' خلاص؟')) return;
+  await deleteDoc(doc(db, 'restaurants', row.code));
+  try{
+    const msnap = await getDocs(collection(db, 'members'));
+    const jobs = [];
+    msnap.forEach(m => { if((m.data() || {}).rid === row.code) jobs.push(deleteDoc(doc(db, 'members', m.id))); });
+    await Promise.all(jobs);
+  }catch(e){ console.warn('members del', e); }
+  rows = rows.filter(r => r.code !== row.code);
+  render();
+  toast('اتحذف: ' + row.name + ' — افتح كونسول فايربيز وشيل حساب الدخول من Authentication');
+}
+
+async function setStatus(row, status){
+  const cur = row.sub || {};
+  if(!cur || !n(cur.end)){ toast('الحساب ده ملوش اشتراك — فعّل باقة الأول'); return; }
+  const sub = Object.assign({}, cur, { status });
+  await updateDoc(doc(db, 'restaurants', row.code), { sub });
+  row.sub = sub; row.data.sub = sub;
+  toast(status === 'stopped' ? 'اتوقف: ' + row.name : 'اتشغّل: ' + row.name);
+}
+</script>
+<!-- ===== زر العين لإظهار/إخفاء الباسورد — نفس البلوك في الأنظمة الأربعة ===== -->
+<style>
+.pw-eye{position:absolute;z-index:3;display:none;align-items:center;justify-content:center;width:38px;height:38px;
+  padding:0;margin:0;border:0;border-radius:10px;background:transparent;color:var(--gold2,#f6dfa0);
+  opacity:.7;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s,background .15s}
+.pw-eye:hover,.pw-eye:focus-visible{opacity:1;background:rgba(217,178,95,.14);outline:none}
+.pw-eye:focus-visible{box-shadow:0 0 0 2px rgba(217,178,95,.6)}
+.pw-eye svg{width:20px;height:20px;display:block;pointer-events:none}
+input[data-pw-eye]{padding-inline-end:44px!important}
+</style>
+<script>
+(function(){
+  if(window.__pwEye) return; window.__pwEye = 1;
+  var EYE_ON  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S5.8 5.6 12 5.6 21.8 12 21.8 12 18.2 18.4 12 18.4 2.2 12 2.2 12z"/><circle cx="12" cy="12" r="2.9"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S5.8 5.6 12 5.6 21.8 12 21.8 12 18.2 18.4 12 18.4 2.2 12 2.2 12z"/><circle cx="12" cy="12" r="2.9"/><path d="M4.2 19.8 19.8 4.2"/></svg>';
+  var ALL = [];
+  function hide(input, btn){
+    if(input.type === 'text') input.type = 'password';
+    btn.innerHTML = EYE_ON;
+    btn.setAttribute('aria-pressed','false');
+    btn.setAttribute('aria-label','إظهار الباسورد');
+    btn.title = 'إظهار الباسورد';
+  }
+  function place(input, btn){
+    var p = input.parentNode; if(!p) return;
+    var ir = input.getBoundingClientRect();
+    if(!ir.height) return;                        /* لسه مش معروض — نستنى */
+    if(getComputedStyle(p).position === 'static') p.style.position = 'relative';
+    var pr = p.getBoundingClientRect();
+    btn.style.top = Math.round(ir.top - pr.top + (ir.height - 38)/2) + 'px';
+    if(getComputedStyle(input).direction === 'rtl'){
+      btn.style.left = Math.round(ir.left - pr.left + 3) + 'px'; btn.style.right = 'auto';
+    }else{
+      btn.style.right = Math.round(pr.right - ir.right + 3) + 'px'; btn.style.left = 'auto';
+    }
+    btn.style.display = 'flex';
+  }
+  function repositionAll(){ for(var i=0;i<ALL.length;i++) place(ALL[i].i, ALL[i].b); }
+  function attach(input){
+    if(!input || input.dataset.pwEye === '1') return;
+    input.dataset.pwEye = '1';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-eye';
+    btn.innerHTML = EYE_ON;
+    btn.setAttribute('aria-pressed','false');
+    btn.setAttribute('aria-label','إظهار الباسورد');
+    btn.title = 'إظهار الباسورد';
+    var lastTouch = 0;
+    function toggle(){
+      if(input.type === 'password'){
+        input.type = 'text';
+        btn.innerHTML = EYE_OFF;
+        btn.setAttribute('aria-pressed','true');
+        btn.setAttribute('aria-label','إخفاء الباسورد');
+        btn.title = 'إخفاء الباسورد';
+      }else{ hide(input, btn); }
+      try{ input.focus({preventScroll:true}); }catch(e){ try{ input.focus(); }catch(_){} }
+    }
+    btn.addEventListener('mousedown', function(e){ e.preventDefault(); });
+    btn.addEventListener('touchstart', function(e){ e.preventDefault(); lastTouch = Date.now(); toggle(); }, {passive:false});
+    btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); if(Date.now() - lastTouch < 700) return; toggle(); });
+    input.addEventListener('blur', function(e){ if(e && e.relatedTarget === btn) return;
+      setTimeout(function(){ if(document.activeElement !== btn) hide(input, btn); }, 50); });
+    input.addEventListener('keydown', function(e){ if(e.key === 'Enter') hide(input, btn); });
+    input.addEventListener('focus', function(){ place(input, btn); });
+    input.parentNode.appendChild(btn);
+    ALL.push({i:input, b:btn});
+    place(input, btn);
+  }
+  function scan(root){
+    if(!root || !root.querySelectorAll) return;
+    if(root.matches && root.matches('input[type=password]')) attach(root);
+    var list = root.querySelectorAll('input[type=password]:not([data-pw-eye])');
+    for(var i=0;i<list.length;i++) attach(list[i]);
+    var t = 0, tick = function(){ t++; repositionAll(); if(t < 40) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  function boot(){ scan(document.body); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.addEventListener('resize', repositionAll);
+  window.addEventListener('orientationchange', function(){ setTimeout(repositionAll, 250); });
+  document.addEventListener('pointerdown', function(){ setTimeout(repositionAll, 0); }, true);
+  document.addEventListener('transitionend', function(){ repositionAll(); }, true);
+  document.addEventListener('submit', function(){ for(var i=0;i<ALL.length;i++) hide(ALL[i].i, ALL[i].b); }, true);
+  try{
+    new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var added = muts[i].addedNodes;
+        for(var j=0;j<added.length;j++) if(added[j].nodeType === 1) scan(added[j]);
+      }
+    }).observe(document.documentElement, {childList:true, subtree:true});
+  }catch(e){}
+})();
+</script>
+
+
+<!-- cw-contact-v1 -->
+<style>
+.cw-contact{margin:28px auto 0;max-width:760px;padding:0 14px;font-family:inherit;direction:rtl;text-align:right;-webkit-tap-highlight-color:transparent}
+.cw-card{position:relative;overflow:hidden;background:#12110d;border:1px solid rgba(217,178,95,.22);border-radius:20px;padding:24px 18px 22px;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.cw-card::before{content:"";position:absolute;top:0;right:0;left:0;height:2px;background:linear-gradient(90deg,transparent,#d9b25f,transparent);opacity:.9}
+.cw-eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.12em;color:#d9b25f;border:1px solid rgba(217,178,95,.22);border-radius:999px;padding:4px 13px}
+.cw-title{margin:12px 0 6px;font-size:19px;font-weight:800;color:#f2e8cf;line-height:1.5}
+.cw-sub{margin:0 0 14px;font-size:13.5px;color:#a99b7c;line-height:1.8}
+.cw-phone{display:inline-block;direction:ltr;unicode-bidi:isolate;font-size:26px;font-weight:800;letter-spacing:.045em;color:#f6dfa0;text-decoration:none;padding:6px 10px;border-radius:12px;margin-bottom:16px}
+.cw-phone:active{opacity:.75}
+.cw-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:340px;background:#25D366;color:#04331a;font-size:16px;font-weight:800;text-decoration:none;border-radius:14px;padding:14px 18px;box-shadow:0 10px 24px rgba(37,211,102,.28)}
+.cw-btn:active{transform:translateY(1px)}
+.cw-ico{flex:0 0 auto}
+.cw-note{margin:12px 0 0;font-size:11.5px;color:#a99b7c;opacity:.85}
+@media (max-width:420px){.cw-phone{font-size:23px}.cw-title{font-size:17px}}
+@media print{.cw-contact{display:none!important}}
+
+</style>
+<section class="cw-contact" id="cw-contact" aria-label="تواصل معنا">
+  <div class="cw-card">
+    <span class="cw-eyebrow">تواصل معنا</span>
+    <h3 class="cw-title">عندك سؤال أو محتاج مساعدة؟</h3>
+    <p class="cw-sub">كلمنا على الرقم ده أو ابعتلنا على واتساب وهنرد عليك على طول.</p>
+    <a class="cw-phone" href="tel:+201021332453" dir="ltr">01021332453</a>
+    <br>
+    <a class="cw-btn" href="https://wa.me/201021332453?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9%20%D9%81%D9%8A%20%D9%84%D9%88%D8%AD%D8%A9%20%D8%AA%D8%AD%D9%83%D9%85%20%D8%A7%D9%84%D9%81%D8%B1%D8%B3%D8%A7%D9%86" target="_blank" rel="noopener"><svg class="cw-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.13-.42-2.15-1.33-.79-.71-1.33-1.58-1.48-1.88-.15-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.01-1.04 2.47s1.06 2.87 1.21 3.07c.15.2 2.09 3.19 5.06 4.47.71.3 1.26.48 1.69.62.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35z"/><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.97L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm0 18.15h-.01c-1.52 0-3.01-.41-4.31-1.18l-.31-.18-3.2.84.86-3.12-.2-.32a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24z"/></svg><span>واتساب — كلمنا دلوقتي</span></a>
+    <p class="cw-note">وكالة الفرسان للتسويق الإلكتروني</p>
+  </div>
+</section>
+
+</body>
+</html>

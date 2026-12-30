@@ -214,8 +214,17 @@ const CLINIC_URL = 'https://ah890364-cloud.github.io/fursan-clinic-system/';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import { getFirestore, collection, getDocs, doc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app-check.js';
+
+/* App Check — نفس مفتاح Fraud Defense بتاع تطبيقات المطاعم والعيادة.
+   لازم يشتغل قبل getFirestore/auth عشان كل طلب يطلع بتوكن App Check. */
+const APP_CHECK_KEY = '6LfDBIUuAAAAAExNRDtkWG7Mu5us9J6mLpobMTVH';
 
 const app = initializeApp(CFG.firebase);
+initializeAppCheck(app, {
+  provider: new ReCaptchaEnterpriseProvider(APP_CHECK_KEY),
+  isTokenAutoRefreshEnabled: true
+});
 const auth = getAuth(app);
 const db = getFirestore(app);
 

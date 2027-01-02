@@ -302,7 +302,7 @@ $('#loginForm').addEventListener('submit', function(e){ e.preventDefault(); doLo
 $('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#code').focus(); });
 $('#code').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('#out').addEventListener('click', async () => {
-  try{ localStorage.removeItem('fursan.sb'); }catch(e){}
+  clearSession();
   S.sb = { state: 'idle', token: null, msg: '' };
   S.creds = null;
   try{ await signOut(getAuth(aqarAppGet())); }catch(e){}
@@ -313,6 +313,80 @@ $('#out').addEventListener('click', async () => {
   const e2 = $('#err'); if(e2) e2.textContent = '';
 });
 $('#refresh').addEventListener('click', () => { S.fbSnap = null; S.sbRows = null; loadSection(S.section, true); });
+
+/* ---------- الجلسة: ٣٠ يوم على الجهاز (توكن بس، مفيش كود ولا باسورد) ---------- */
+const SESSION_KEY = 'fursan.session.v1';
+const SESSION_DAYS = 30;
+
+function saveSession(sess){
+  try{
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      at: Date.now(),
+      access_token: sess.access_token,
+      refresh_token: sess.refresh_token || '',
+      email: (sess.user && sess.user.email) || ''
+    }));
+  }catch(e){}
+}
+function clearSession(){
+  try{ localStorage.removeItem(SESSION_KEY); localStorage.removeItem('fursan.sb'); }catch(e){}
+}
+function readSession(){
+  try{
+    const raw = localStorage.getItem(SESSION_KEY);
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    if(!s || !s.access_token || !s.at) return null;
+    if(Date.now() - s.at > SESSION_DAYS * 864e5) return null;
+    return s;
+  }catch(e){ return null; }
+}
+async function refreshSession(s){
+  if(!s.refresh_token) return null;
+  try{
+    const r = await fetch(CFG.sb.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': CFG.sb.key },
+      body: JSON.stringify({ refresh_token: s.refresh_token })
+    });
+    if(!r.ok) return null;
+    const j = await r.json().catch(function(){ return {}; });
+    if(!j.access_token) return null;
+    const out = { at: s.at, access_token: j.access_token, refresh_token: j.refresh_token || s.refresh_token, email: s.email };
+    saveSession({ access_token: out.access_token, refresh_token: out.refresh_token, user: { email: out.email } });
+    try{
+      const raw = JSON.parse(localStorage.getItem(SESSION_KEY));
+      raw.at = s.at;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(raw));
+    }catch(e){}
+    return out;
+  }catch(e){ return null; }
+}
+/* على الجهاز: لو فيه جلسة سارية نفتح على طول، ولو انتهت/اترفضت نرجع لشاشة الدخول بهدوء */
+async function boot(){
+  const s = readSession();
+  if(!s){ clearSession(); return; }
+  try{
+    const r = await fetch(CFG.sb.url + '/auth/v1/user', {
+      headers: { 'apikey': CFG.sb.key, 'Authorization': 'Bearer ' + s.access_token }
+    });
+    if(r.ok){
+      const u = await r.json().catch(function(){ return {}; });
+      if(String((u && u.email) || '').toLowerCase() === CFG.ownerEmail.toLowerCase()){
+        S.sb = { state: 'ok', token: s.access_token, msg: '' };
+        openPanel();
+        return;
+      }
+    }
+  }catch(e){}
+  const r2 = await refreshSession(s);
+  if(r2){
+    S.sb = { state: 'ok', token: r2.access_token, msg: '' };
+    openPanel();
+    return;
+  }
+  clearSession();
+}
 
 function normCode(v){
   return String(v || '')
@@ -377,6 +451,7 @@ async function doLogin(){
 
     S.creds = null;
     S.sb = { state: 'ok', token: sess.access_token, msg: '' };
+    saveSession(sess);
     openPanel();
   }catch(e){
     err.textContent = 'النت مش شغال';
@@ -432,7 +507,7 @@ async function connectSb(email, pw){
       return;
     }
     S.sb = { state: 'ok', token: j.access_token, msg: '' };
-    try{ localStorage.setItem('fursan.sb', JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token || '' })); }catch(e){}
+
   }catch(e){
     S.sb = { state: 'need', token: null, msg: 'النت مش شغال' };
   }
@@ -1004,6 +1079,9 @@ async function removeAccount(row){
   S.fbSnap = null;
   await loadFbProduct(S.section);
 }
+
+/* نفتح على طول لو فيه جلسة سارية */
+boot();
 
 /* ============ دخول مشروع من جوّه القسم ============ */
 document.addEventListener('submit', async ev => {

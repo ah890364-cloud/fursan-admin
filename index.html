@@ -123,15 +123,34 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
     .stats{grid-template-columns:repeat(2,1fr)}
     .nm{font-size:14.5px}
   }
+
+  /* ---------- أقسام الأنظمة ---------- */
+  .nav{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 12px}
+  .nav button{flex:0 0 auto;font:inherit;font-size:12px;font-weight:900;padding:9px 11px;border-radius:11px;
+    border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;white-space:nowrap}
+  .nav button.on{color:#151009;background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:transparent}
+  .sechead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .sechead h2{font-size:16px;margin:0;color:var(--gold2);font-weight:900}
+  .sechead .src{font-size:10.5px;color:#7c7057;direction:ltr;font-family:ui-monospace,Menlo,monospace}
+  .secstate{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 14px;line-height:1.9;font-size:13px}
+  .secstate>b{color:var(--gold2);font-size:14.5px;display:block;margin-bottom:4px}
+  .secstate p{color:var(--mut);font-size:12.5px;margin:6px 0 0}
+  .secstate .tech{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#6f6551;direction:ltr;margin-top:10px;word-break:break-word}
+  .gateform{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .gateform input{background:#0c0b08;border:1px solid var(--line);border-radius:11px;padding:12px;color:#fff;font:inherit;font-size:14px}
+  .gateform input:focus{outline:0;border-color:var(--gold)}
+  .gateform button{border:0;border-radius:12px;padding:12px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));color:#151009}
+  .subnote{font-size:11px;color:#8a7d61;line-height:1.8;margin:2px 0 12px}
 </style>
-</head>
+
 <body>
 
 <div id="login" class="wrap">
   <div class="box">
     <div class="kicker">الفـرسـان</div>
     <h1>لوحة الاشتراكات</h1>
-    <p>دخول المالك بس. من هنا بتشوف كل المطاعم والعيادات وبتفعّل الاشتراكات.</p>
+    <p>دخول المالك بس. من هنا بتشوف كل نظام في قسم لوحده: فرسان العقار، المطاعم، العيادات، الجيم، الصالونات.</p>
     <form id="loginForm" method="post" action="#" autocomplete="on" novalidate>
     <div class="field"><label for="em">إيميل المالك</label><input id="em" name="username" type="email" dir="ltr" style="text-align:start" autocomplete="username" placeholder="ah890364@gmail.com"></div>
     <div class="field"><label for="pw">الباسورد</label><input id="pw" name="password" type="password" dir="ltr" style="text-align:start" autocomplete="current-password" placeholder="الباسورد"></div>
@@ -148,40 +167,11 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
     <button class="mini" id="out">خروج</button>
   </div>
 
-  <div class="stats">
-    <div class="stat"><b id="sAll">—</b><span>إجمالي الحسابات</span></div>
-    <div class="stat ok"><b id="sActive">—</b><span>شغال</span></div>
-    <div class="stat bad"><b id="sDead">—</b><span>منتهي / موقوف / بدون اشتراك</span></div>
-    <div class="stat warn"><b id="sSoon">—</b><span>بينتهي في ٧ أيام</span></div>
-    <div class="stat"><b id="sTrial">—</b><span>تجارب مجانية</span></div>
-  </div>
-
-  <div class="tools">
-    <input id="q" placeholder="دور بالاسم أو الكود…" autocomplete="off">
-    <button class="mini on" data-f="all">الكل</button>
-    <button class="mini" data-f="rest">مطاعم</button>
-    <button class="mini" data-f="clinic">عيادات</button>
-    <button class="mini" data-f="trial">تجارب</button>
-    <button class="mini" data-f="dead">محتاج تفعيل</button>
-  </div>
-
-  <div class="codes">
-    <div class="codeshead">
-      <b>أكواد التفعيل</b>
-      <span class="mut2">كود مرة واحدة — العميل بيكتبه في شاشة التجديد</span>
-    </div>
-    <div class="genrow">
-      <button class="gen" data-gen="m1">كود شهر</button>
-      <button class="gen" data-gen="m3">كود ٣ شهور</button>
-      <button class="gen" data-gen="y1">كود سنة</button>
-    </div>
-    <div id="codesList" class="codeslist"></div>
-  </div>
-
-  <div id="list"></div>
+  <div class="nav" id="nav"></div>
+  <div id="panel"></div>
 
   <div class="note">
-    التفعيل بيدّي العميل مدة الباقة من تاريخ اليوم (أو من آخر يوم في اشتراكه لو لسه شغال).
+    كل قسم بيقرا من مشروعه هو: المطاعم والعيادات من Firebase «fursan-restaurant» · فرسان العقار من «farsan-aqar-test» · الجيم والصالون من Supabase «daftar». مفيش بيانات بتتخلط بين الأقسام.
   </div>
 </div>
 
@@ -190,7 +180,10 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
 <script type="module">
 /* ============ إعدادات ============ */
 const CFG = {
-  firebase: {
+  ownerEmail: 'ah890364@gmail.com',
+
+  /* المشروع الأساسي: المطاعم + العيادات (نفس المشروع، بيتفرقوا بخانة product) */
+  fbMain: {
     apiKey: "AIzaSyDANyJa44xjIdjTXd3HtVWOkS9K_FmVHsI",
     authDomain: "fursan-restaurant.firebaseapp.com",
     projectId: "fursan-restaurant",
@@ -198,26 +191,62 @@ const CFG = {
     messagingSenderId: "553726757366",
     appId: "1:553726757366:web:bfffae858f274605d51fd7"
   },
-  ownerEmail: 'ah890364@gmail.com',
+
+  /* مشروع فرسان العقار — النسخة اللي شغالة دلوقتي (تجريبي) */
+  fbAqar: {
+    apiKey: "AIzaSyC-4e_CIndUE8tZjSF-Es3fGkEvV0glaQg",
+    authDomain: "farsan-aqar-test.firebaseapp.com",
+    projectId: "farsan-aqar-test",
+    storageBucket: "farsan-aqar-test.firebasestorage.app",
+    messagingSenderId: "194288915743",
+    appId: "1:194288915743:web:123f3cda035c9c85a54c2a"
+  },
+
+  /* الجيم والصالون — Supabase */
+  sb: { url: 'https://cmggyfiocgdtbnpfeodq.supabase.co', key: 'sb_publishable_Pz_IJbZqVhRTeKNjSFCT8g_UHuH6ATC' },
+
+  /* باقات المطاعم والعيادات */
   plans: [
     { id: 'm1', label: 'شهر · فرع', months: 1, price: 500 },
     { id: 'm3', label: '٣ شهور · فرع', months: 3, price: 1350 },
     { id: 'y1', label: 'سنة · فرع', months: 12, price: 4000 },
     { id: 'b2', label: 'فرعين · شهر', months: 1, price: 900 },
     { id: 'b3', label: '٣ فروع · شهر', months: 1, price: 1500 }
-  ]
+  ],
+
+  aqarPlans: { gift: 'مجانية', basic: 'الأساسية ٩٠٠', plus: 'المميزة ١٬٨٠٠', pro: 'الاحترافية ٣٬٥٠٠', individual: 'حساب فرد' },
+
+  links: {
+    rest: 'https://ah890364-cloud.github.io/fursan-restaurant-system/',
+    clinic: 'https://ah890364-cloud.github.io/fursan-clinic-system/',
+    aqarOffice: 'https://ah890364-cloud.github.io/fursan-realestate-system/aqar-test/office.html',
+    aqarAdmin: 'https://ah890364-cloud.github.io/fursan-realestate-system/aqar-test/admin.html',
+    gym: 'https://ah890364-cloud.github.io/daftar/'
+  }
 };
 
-const REST_URL = 'https://ah890364-cloud.github.io/fursan-restaurant-system/';
-const CLINIC_URL = 'https://ah890364-cloud.github.io/fursan-clinic-system/';
+const SECTIONS = [
+  { id: 'aqar',   label: 'فرسان العقار',   src: 'firebase · farsan-aqar-test' },
+  { id: 'rest',   label: 'نظام المطاعم',  src: 'firebase · fursan-restaurant' },
+  { id: 'clinic', label: 'نظام العيادات', src: 'firebase · fursan-restaurant' },
+  { id: 'gym',    label: 'نظام الجيم',   src: 'supabase · daftar' },
+  { id: 'salon',  label: 'نظام الصالونات', src: 'supabase · daftar' }
+];
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import { getFirestore, collection, getDocs, doc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
-const app = initializeApp(CFG.firebase);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const appMain = getApps().some(a => a.name === '[DEFAULT]') ? getApp() : initializeApp(CFG.fbMain);
+const auth = getAuth(appMain);
+const db = getFirestore(appMain);
+
+let aqarApp = null;
+function aqarAppGet(){
+  if(aqarApp) return aqarApp;
+  aqarApp = getApps().find(a => a.name === 'aqar') || initializeApp(CFG.fbAqar, 'aqar');
+  return aqarApp;
+}
 
 /* ============ أدوات ============ */
 const $ = s => document.querySelector(s);
@@ -228,6 +257,14 @@ function money(v){ const x = n(v); try { return x.toLocaleString('ar-EG') + ' ج
 function fmtDate(ts){ const t = n(ts); if(!t) return '—';
   try { return new Date(t).toLocaleDateString('ar-EG', {day:'numeric', month:'long', year:'numeric'}); }
   catch(e){ return new Date(t).toLocaleDateString(); } }
+function tsOf(v){
+  if(!v) return 0;
+  if(typeof v === 'number') return v;
+  if(typeof v === 'string'){ const t = Date.parse(v); return isFinite(t) ? t : 0; }
+  if(v.toDate) { try { return v.toDate().getTime(); } catch(e){ return 0; } }
+  if(v.seconds) return n(v.seconds) * 1000;
+  return 0;
+}
 function addMonths(ts, months){ const d = new Date(n(ts) || Date.now()); const day = d.getDate();
   d.setMonth(d.getMonth() + n(months)); if(d.getDate() < day) d.setDate(0); return d.getTime(); }
 function statusOf(sub){
@@ -237,16 +274,26 @@ function statusOf(sub){
   return 'active';
 }
 function daysLeft(sub){ const e = n(sub && sub.end); return e ? Math.ceil((e - Date.now())/DAY) : 0; }
+function localPhone(d){
+  const v = String(d || '').replace(/\D/g, '');
+  if(v.indexOf('20') === 0 && v.length >= 12) return '0' + v.slice(2);
+  return v;
+}
 let toastT = null;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.className = 'toast on';
-  clearTimeout(toastT); toastT = setTimeout(() => el.className = 'toast', 1800); }
+  clearTimeout(toastT); toastT = setTimeout(() => el.className = 'toast', 2200); }
 
 /* ============ الحالة ============ */
-let rows = [];
-let codes = [];
-let filter = 'all';
-let qtext = '';
-let loading = false;
+const S = {
+  section: 'aqar',
+  creds: null,                                  /* في الذاكرة بس */
+  aqar: { state: 'idle', msg: '' },             /* idle | ok | need */
+  sb:   { state: 'idle', msg: '', token: null },
+  data: {},                                     /* sectionId -> {state,rows,msg,tech} */
+  q: '', f: 'all',
+  codes: [], fbSnap: null, sbRows: null
+};
+SECTIONS.forEach(s => { S.data[s.id] = { state: 'idle', rows: [], msg: '', tech: '' }; });
 
 /* ============ الدخول ============ */
 function isOwner(u){ return !!u && String(u.email || '').toLowerCase() === CFG.ownerEmail.toLowerCase(); }
@@ -254,8 +301,12 @@ function isOwner(u){ return !!u && String(u.email || '').toLowerCase() === CFG.o
 $('#loginForm').addEventListener('submit', function(e){ e.preventDefault(); doLogin(); });
 $('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#pw').focus(); });
-$('#out').addEventListener('click', () => signOut(auth).catch(() => {}));
-$('#refresh').addEventListener('click', load);
+$('#out').addEventListener('click', async () => {
+  try{ localStorage.removeItem('fursan.sb'); }catch(e){}
+  try{ await signOut(getAuth(aqarAppGet())); }catch(e){}
+  signOut(auth).catch(() => {});
+});
+$('#refresh').addEventListener('click', () => { S.fbSnap = null; S.sbRows = null; loadSection(S.section, true); });
 
 async function doLogin(){
   const em = ($('#em').value || '').trim();
@@ -264,6 +315,7 @@ async function doLogin(){
   if(!em || !pw){ $('#err').textContent = 'اكتب الإيميل والباسورد'; return; }
   try{
     await signInWithEmailAndPassword(auth, em, pw);
+    S.creds = { email: em, pw: pw };           /* في الذاكرة بس — مش بيتخزن */
   }catch(e){
     const c = (e && e.code) || '';
     if(c.includes('user-not-found')) $('#err').textContent = 'مفيش حساب بالإيميل ده. اعمل حساب المالك الأول من نظام المطاعم (مطعم جديد) بنفس الإيميل.';
@@ -307,63 +359,457 @@ onAuthStateChanged(auth, async u => {
   }
   $('#login').classList.add('hide');
   $('#app').classList.remove('hide');
-  if(!rows.length) load();
+  renderNav();
+  if(S.creds) await connectAll(S.creds);
+  else await resumeSessions();
+  loadSection(S.section);
 });
 
-/* ============ تحميل الحسابات ============ */
-async function load(){
-  if(loading) return;
-  loading = true;
-  $('#list').innerHTML = '<div class="empty">بنجيب الحسابات…</div>';
+/* ============ ربط المشاريع التانية ============ */
+async function connectAll(creds){
+  S.aqar = { state: 'idle', msg: '' };
+  S.sb = { state: 'idle', msg: '', token: null };
+  await Promise.all([ connectAqar(creds.email, creds.pw), connectSb(creds.email, creds.pw) ]);
+  if(S.section === 'aqar' || S.section === 'gym' || S.section === 'salon') loadSection(S.section);
+  else renderPanel();
+}
+
+async function connectAqar(email, pw){
   try{
-    const snap = await getDocs(collection(db, 'restaurants'));
-    const mem = {};
-    try{
-      const msnap = await getDocs(collection(db, 'members'));
-      msnap.forEach(m => {
-        const md = m.data() || {};
-        if(md.rid && (!mem[md.rid] || md.role === 'owner')) mem[md.rid] = { email: md.email || '', name: md.name || '' };
-      });
-    }catch(e){ console.warn('members', e); }
-    rows = [];
-    snap.forEach(d => {
-      const data = d.data() || {};
-      rows.push({ code: d.id, data, name: (data.settings && data.settings.name) || d.id,
-        clinic: String(data.product || '') === 'clinic', sub: data.sub || null,
-        trial: !!(data.sub && data.sub.trial),
-        phone: String(data.ownerPhone || (data.trial && data.trial.phone) || (data.settings && data.settings.phone) || ''),
-        usage: data.usage || null,
-        started: (data.sub && data.sub.start) || data.createdAt || 0,
-        email: (mem[d.id] && mem[d.id].email) || '' });
-    });
-    render();
-    loadCodes();
+    const a = getAuth(aqarAppGet());
+    if(!a.currentUser) await signInWithEmailAndPassword(a, email, pw);
+    S.aqar = { state: 'ok', msg: '' };
   }catch(e){
     const c = (e && e.code) || '';
-    $('#list').innerHTML = '<div class="empty">مش قادر أقرا الحسابات (' + esc(c || 'خطأ') +
-      ').<br>لو أول مرة: لازم قواعد السيرفر الجديدة تتنشر على Firebase.</div>';
-    console.warn('load', e);
-  }finally{
-    loading = false;
+    S.aqar = { state: 'need',
+      msg: (c.includes('user-not-found') || c.includes('invalid-credential') || c.includes('wrong-password'))
+        ? 'الإيميل أو الباسورد مش مقبول في مشروع فرسان العقار — ممكن الباسورد هناك مختلف عن لوحة المطاعم.'
+        : ('مش عارف أدخل على مشروع فرسان العقار: ' + (c || 'خطأ')) };
+  }
+}
+
+async function connectSb(email, pw){
+  try{
+    const r = await fetch(CFG.sb.url + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'apikey': CFG.sb.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pw })
+    });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || !j.access_token){
+      const code = (j && (j.error_code || j.error)) || '';
+      S.sb = { state: 'need', token: null,
+        msg: (code === 'invalid_credentials')
+          ? 'الإيميل أو الباسورد مش مقبول في حساب Supabase.'
+          : ((j && (j.error_description || j.msg)) || ('HTTP ' + r.status)) };
+      return;
+    }
+    S.sb = { state: 'ok', token: j.access_token, msg: '' };
+    try{ localStorage.setItem('fursan.sb', JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token || '' })); }catch(e){}
+  }catch(e){
+    S.sb = { state: 'need', token: null, msg: 'النت مش شغال' };
+  }
+}
+
+/* استكمال الجلسات بعد إعادة تحميل الصفحة — من غير ما يكتب الباسورد تاني */
+async function resumeSessions(){
+  try{
+    const a = getAuth(aqarAppGet());
+    if(a.currentUser) S.aqar = { state: 'ok', msg: '' };
+  }catch(e){}
+  try{
+    const raw = localStorage.getItem('fursan.sb');
+    if(!raw) return;
+    const t = JSON.parse(raw);
+    if(!t || !t.refresh_token) return;
+    const r = await fetch(CFG.sb.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'apikey': CFG.sb.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: t.refresh_token })
+    });
+    const j = await r.json().catch(() => ({}));
+    if(r.ok && j.access_token){
+      S.sb = { state: 'ok', token: j.access_token, msg: '' };
+      try{ localStorage.setItem('fursan.sb', JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token || t.refresh_token })); }catch(e){}
+    }
+  }catch(e){}
+}
+
+/* ============ الهيكل ============ */
+function renderNav(){
+  $('#nav').innerHTML = SECTIONS.map(s =>
+    '<button data-sec="' + s.id + '" class="' + (s.id === S.section ? 'on' : '') + '">' + esc(s.label) + '</button>'
+  ).join('');
+}
+$('#nav').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-sec]');
+  if(!b) return;
+  const id = b.getAttribute('data-sec');
+  if(id === S.section) return;
+  S.section = id; S.q = ''; S.f = 'all';
+  renderNav(); renderPanel(); loadSection(id);
+});
+
+function secMeta(id){ return SECTIONS.find(s => s.id === id); }
+
+function setSec(id, patch){ Object.assign(S.data[id], patch); if(id === S.section) renderPanel(); }
+
+async function loadSection(id, force){
+  const d = S.data[id];
+  if(d.state === 'loading') return;
+  if(!force && d.state === 'ok') return;
+  if(id === 'rest' || id === 'clinic') return loadFbProduct(id);
+  if(id === 'aqar') return loadAqar();
+  if(id === 'gym' || id === 'salon') return loadSb();
+  return null;
+}
+
+/* ============ تحميل: المطاعم والعيادات ============ */
+function stRest(sub, trial){
+  const st = statusOf(sub);
+  if(st === 'none') return { key:'none', cls:'none', text:'بدون اشتراك' };
+  if(st === 'stopped') return { key:'stopped', cls:'bad', text:'موقوف' };
+  if(st === 'expired') return { key:'expired', cls:'bad', text:'منتهي' };
+  const d = daysLeft(sub);
+  if(trial) return { key:'active', cls: d <= 2 ? 'warn' : 'ok', text:'تجربة · باقي ' + d + ' يوم' };
+  return { key:'active', cls: d <= 7 ? 'warn' : 'ok', text:'شغال · باقي ' + d + ' يوم' };
+}
+
+async function loadFbProduct(id){
+  S.data.rest.state = 'loading'; S.data.clinic.state = 'loading'; renderPanel();
+  try{
+    if(!S.fbSnap){
+      const snap = await getDocs(collection(db, 'restaurants'));
+      const list = []; snap.forEach(d => list.push({ id: d.id, data: d.data() || {} }));
+      const mem = {};
+      try{
+        const ms = await getDocs(collection(db, 'members'));
+        ms.forEach(m => { const md = m.data() || {};
+          if(md.rid && (!mem[md.rid] || md.role === 'owner')) mem[md.rid] = { email: md.email || '', name: md.name || '' }; });
+      }catch(e){ console.warn('members', e); }
+      S.fbSnap = { list: list, mem: mem };
+    }
+    const out = { rest: [], clinic: [] };
+    S.fbSnap.list.forEach(d => {
+      const data = d.data;
+      const clinic = String(data.product || '') === 'clinic';
+      const key = clinic ? 'clinic' : 'rest';
+      const sub = data.sub || null;
+      const trial = !!(data.sub && data.sub.trial);
+      const phone = String(data.ownerPhone || (data.trial && data.trial.phone) || (data.settings && data.settings.phone) || '');
+      const st = stRest(sub, trial);
+      const last = sub && sub.lastPay
+        ? fmtDate(sub.lastPay) + (sub.lastPlan ? ' · ' + sub.lastPlan : '') + (n(sub.amount) ? ' · ' + money(sub.amount) : '')
+        : '—';
+      const f = [];
+      if(phone) f.push(['موبايل', localPhone(phone), true]);
+      f.push(['إيميل', (S.fbSnap.mem[d.id] && S.fbSnap.mem[d.id].email) || '—', true]);
+      if(trial) f.push(['بدأ', sub && sub.start ? fmtDate(sub.start) : '—', false]);
+      if(trial && data.usage && data.usage.cap) f.push(['استخدم', n(data.usage.orders) + '/' + n(data.usage.cap), false]);
+      f.push(['ينتهي', sub && sub.end ? fmtDate(sub.end) : '—', false]);
+      f.push(['آخر دفعة', last, false]);
+      f.push(['دفعات', String(n(sub && sub.payCount) || 0), false]);
+      out[key].push({ id: d.id, kind: key, kindLabel: clinic ? 'عيادة' : 'مطعم', name: (data.settings && data.settings.name) || d.id,
+        code: d.id, phone: phone, st: st, fields: f, sub: sub });
+    });
+    S.data.rest = { state:'ok', rows: out.rest, msg:'', tech:'' };
+    S.data.clinic = { state:'ok', rows: out.clinic, msg:'', tech:'' };
+    if(id === 'rest') loadCodes();
+    renderPanel();
+  }catch(e){
+    const c = (e && e.code) || '';
+    const patch = { state:'blocked', rows:[], tech: c,
+      msg: 'مش قادر أقرا الحسابات من مشروع المطاعم.' };
+    S.data.rest = Object.assign({}, S.data.rest, patch);
+    S.data.clinic = Object.assign({}, S.data.clinic, patch);
+    renderPanel();
+    console.warn('load fb', e);
+  }
+}
+
+/* ============ تحميل: فرسان العقار ============ */
+async function loadAqar(){
+  const id = 'aqar';
+  if(S.aqar.state !== 'ok'){
+    setSec(id, { state:'blocked', rows:[], msg: 'محتاج دخول مشروع فرسان العقار عشان القسم ده يقرا المكاتب والاشتراكات.', tech: S.aqar.msg || '' });
+    return;
+  }
+  setSec(id, { state:'loading' });
+  try{
+    const adb = getFirestore(aqarAppGet());
+    const snap = await getDocs(collection(adb, 'offices'));
+    const rows = [];
+    snap.forEach(d => {
+      const o = d.data() || {};
+      const stRaw = String(o.status || 'pending');
+      const exp = tsOf(o.planExpiresAt);
+      let st;
+      if(stRaw === 'suspended') st = { key:'stopped', cls:'bad', text:'موقوف' };
+      else if(stRaw === 'active') st = (exp && exp <= Date.now())
+        ? { key:'expired', cls:'bad', text:'منتهي' }
+        : { key:'active', cls:'warn', text:'مفعّل · باقي ' + Math.ceil((exp - Date.now())/DAY) + ' يوم' };
+      else st = { key:'none', cls:'none', text:'قيد التفعيل' };
+      const planTxt = CFG.aqarPlans[String(o.plan || '')] || String(o.plan || '—');
+      const f = [];
+      if(o.whatsapp) f.push(['واتساب', localPhone(o.whatsapp), true]);
+      if(o.phone) f.push(['موبايل', localPhone(o.phone), true]);
+      f.push(['الباقة', planTxt, false]);
+      f.push(['تنتهي', exp ? fmtDate(exp) : '—', false]);
+      f.push(['عقارات', String(n(o.propCount)), false]);
+      f.push(['اتعمل', o.createdAt ? fmtDate(tsOf(o.createdAt)) : '—', false]);
+      rows.push({ id: d.id, kind: 'office', kindLabel: o.type === 'company' ? 'شركة' : (o.type === 'individual' ? 'حساب فرد' : 'مكتب'),
+        name: o.name || d.id, code: o.slug || d.id, phone: o.whatsapp || o.phone || '', st: st, fields: f });
+    });
+    setSec(id, { state:'ok', rows: rows, msg:'', tech:'' });
+  }catch(e){
+    const c = (e && e.code) || '';
+    setSec(id, { state:'blocked', rows:[], tech: c,
+      msg: (c === 'permission-denied')
+        ? 'المشروع رافض القراءة للحساب ده. لازم تدخل بحساب المالك في مشروع فرسان العقار.'
+        : 'مش قادر أقرا مكاتب فرسان العقار.' });
+    console.warn('load aqar', e);
+  }
+}
+
+/* ============ تحميل: الجيم والصالون ============ */
+async function sbGet(path){
+  const r = await fetch(CFG.sb.url + '/rest/v1/' + path, {
+    headers: { 'apikey': CFG.sb.key, 'Authorization': 'Bearer ' + S.sb.token }
+  });
+  const txt = await r.text();
+  if(!r.ok){ const e = new Error('sb'); e.status = r.status; e.body = txt; throw e; }
+  try{ return JSON.parse(txt); }catch(e){ return []; }
+}
+
+function apptState(s){
+  const v = String(s || '').toLowerCase();
+  if(v.indexOf('cancel') >= 0 || v.indexOf('ملغ') >= 0 || v.indexOf('رفض') >= 0) return { key:'stopped', cls:'bad', text: s || 'ملغي' };
+  if(v.indexOf('done') >= 0 || v.indexOf('complete') >= 0 || v.indexOf('تم') >= 0 || v.indexOf('paid') >= 0) return { key:'active', cls:'ok', text: s };
+  if(v.indexOf('book') >= 0 || v.indexOf('confirm') >= 0 || v.indexOf('مؤكد') >= 0 || v.indexOf('محجوز') >= 0) return { key:'active', cls:'warn', text: s };
+  return { key:'none', cls:'none', text: s || 'بدون حالة' };
+}
+
+async function loadSb(){
+  if(S.sb.state !== 'ok'){
+    const msg = 'محتاج دخول مشروع الجيم/الصالونات على Supabase عشان القسم ده يقرا البيانات.';
+    setSec('gym', { state:'blocked', rows:[], msg: msg, tech: S.sb.msg || '' });
+    setSec('salon', { state:'blocked', rows:[], msg: msg, tech: S.sb.msg || '' });
+    return;
+  }
+  setSec('gym', { state:'loading' }); setSec('salon', { state:'loading' });
+
+  let gyms = null, appts = null, audit = null, services = null;
+  const errs = [];
+  try{ gyms = await sbGet('gyms?select=owner,name,color&limit=200'); }
+  catch(e){ errs.push('gyms ' + (e.status || e.message)); }
+  try{ appts = await sbGet('salon_appointments?select=id,owner,name,at_time,day,status,paid,discount,price,phone,service,created_at&order=created_at.desc&limit=300'); }
+  catch(e){ errs.push('salon_appointments ' + (e.status || e.message)); }
+  try{ audit = await sbGet('salon_audit?select=id,owner,kind,note,actor&limit=100'); }
+  catch(e){ errs.push('salon_audit ' + (e.status || e.message)); }
+  try{ services = await sbGet('salon_services?select=id,owner,name,price,active&limit=200'); }
+  catch(e){ errs.push('salon_services ' + (e.status || e.message)); }
+
+  /* ---------- قسم الجيم: حسابات gyms ---------- */
+  if(gyms === null){
+    setSec('gym', { state:'blocked', rows:[], msg:'Supabase رافض يقرا حسابات الجيم من الحساب اللي داخل بيه اللوحة.', tech: errs.join(' · ') });
+  } else {
+    const rows = gyms.map((g, i) => ({
+      id: String(g.owner || i), kind:'gym', kindLabel:'جيم/صالون', noKind:false,
+      name: g.name || 'بدون اسم', code:'', phone:'',
+      st: { key:'none', cls:'none', text:'حساب' }, fields: []
+    }));
+    setSec('gym', { state:'ok', rows: rows, msg:'', tech:'' });
+  }
+
+  /* ---------- قسم الصالونات: حجوزات + تحصيل + خصومات + سجل حركات ---------- */
+  if(appts === null){
+    setSec('salon', { state:'blocked', rows:[], msg:'Supabase رافض يقرا حجوزات الصالونات من الحساب ده.', tech: errs.join(' · ') });
+  } else {
+    const rows = appts.map(a => {
+      const f = [];
+      if(a.service) f.push(['الخدمة', a.service, false]);
+      f.push(['السعر', money(a.price), false]);
+      f.push(['المدفوع', money(a.paid), false]);
+      if(n(a.discount)) f.push(['الخصم', money(a.discount), false]);
+      if(a.phone) f.push(['موبايل', localPhone(a.phone), true]);
+      return { id: String(a.id), kind:'appt', kindLabel:'حجز', name: a.name || 'بدون اسم',
+        code: [a.day, a.at_time].filter(Boolean).join(' · '), phone: a.phone || '',
+        st: apptState(a.status), fields: f };
+    });
+    rows.sort((x, y) => String(y.code).localeCompare(String(x.code)));
+    let paid = 0, disc = 0, cancelled = 0;
+    appts.forEach(a => {
+      paid += n(a.paid); disc += n(a.discount);
+      if(apptState(a.status).cls === 'bad') cancelled++;
+    });
+    setSec('salon', { state:'ok', rows: rows, msg:'', tech:'',
+      stats: { appts: appts.length, paid: paid, disc: disc, cancelled: cancelled, services: (services || []).length },
+      audit: (audit || []) });
   }
 }
 
 /* ============ العرض ============ */
-function stateOf(r){
-  const st = statusOf(r.sub);
-  if(st === 'none') return { key:'none', cls:'none', text:'بدون اشتراك' };
-  if(st === 'stopped') return { key:'stopped', cls:'bad', text:'موقوف' };
-  if(st === 'expired') return { key:'expired', cls:'bad', text:'منتهي' };
-  const d = daysLeft(r.sub);
-  if(r.trial) return { key:'active', cls: d <= 2 ? 'warn' : 'ok', text: 'تجربة · باقي ' + d + ' يوم' };
-  return { key:'active', cls: d <= 7 ? 'warn' : 'ok', text: 'شغال · باقي ' + d + ' يوم' };
+function gateHTML(id, msg, tech){
+  const who = id === 'aqar' ? 'aqar' : 'sb';
+  const ph = id === 'aqar' ? 'باسورد مشروع فرسان العقار' : 'باسورد حساب Supabase';
+  return '<div class="secstate"><b>محتاج صلاحية للمشروع ده</b>' +
+    '<p>' + esc(msg || '') + '</p>' +
+    '<form class="gateform" data-gate="' + who + '">' +
+      '<input type="email" name="em" dir="ltr" autocomplete="username" value="' + esc(CFG.ownerEmail) + '">' +
+      '<input type="password" name="pw" dir="ltr" autocomplete="current-password" placeholder="' + esc(ph) + '">' +
+      '<button type="submit">دخول المشروع</button>' +
+    '</form>' +
+    (tech ? '<div class="tech">' + esc(tech) + '</div>' : '') +
+    '</div>';
 }
 
-function localPhone(d){
-  const v = String(d || '').replace(/\D/g, '');
-  if(v.indexOf('20') === 0 && v.length >= 12) return '0' + v.slice(2);
-  return v;
+function statsHTML(id, rows, d){
+  if(id === 'salon'){
+    const st = (d && d.stats) || { appts:0, paid:0, disc:0, cancelled:0, services:0 };
+    return '<div class="stats">' +
+      '<div class="stat"><b>' + st.appts + '</b><span>حجز</span></div>' +
+      '<div class="stat ok"><b>' + money(st.paid) + '</b><span>محصّل</span></div>' +
+      '<div class="stat warn"><b>' + money(st.disc) + '</b><span>خصومات</span></div>' +
+      '<div class="stat bad"><b>' + st.cancelled + '</b><span>ملغي</span></div>' +
+      '</div>';
+  }
+  if(id === 'gym'){
+    const unknown = rows.filter(r => r.noKind).length;
+    return '<div class="stats">' +
+      '<div class="stat"><b>' + rows.length + '</b><span>إجمالي الحسابات</span></div>' +
+      '<div class="stat warn"><b>' + unknown + '</b><span>النوع مش مسجّل</span></div>' +
+      '</div>';
+  }
+  let active = 0, dead = 0, soon = 0;
+  rows.forEach(r => {
+    if(r.st.key === 'active'){ active++; if(r.st.cls === 'warn') soon++; } else dead++;
+  });
+  return '<div class="stats">' +
+    '<div class="stat"><b>' + rows.length + '</b><span>إجمالي الحسابات</span></div>' +
+    '<div class="stat ok"><b>' + active + '</b><span>شغال</span></div>' +
+    '<div class="stat bad"><b>' + dead + '</b><span>منتهي / موقوف / بدون اشتراك</span></div>' +
+    '<div class="stat warn"><b>' + soon + '</b><span>بينتهي في ٧ أيام</span></div>' +
+    '</div>';
 }
+
+function toolsHTML(id){
+  const filters = (id === 'rest' || id === 'clinic')
+    ? [['all','الكل'],['trial','تجارب'],['dead','محتاج تفعيل']]
+    : (id === 'aqar' ? [['all','الكل'],['dead','محتاج تفعيل']] : []);
+  return '<div class="tools">' +
+    '<input id="q" placeholder="دور بالاسم أو الكود…" autocomplete="off" value="' + esc(S.q) + '">' +
+    filters.map(f => '<button class="mini ' + (S.f === f[0] ? 'on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>').join('') +
+    '</div>';
+}
+
+function cardHTML(r){
+  const cls = (r.st.key === 'expired' || r.st.key === 'stopped') ? 'dead' : (r.st.cls === 'warn' ? 'soon' : '');
+  let acts = '';
+  if(r.kind === 'rest' || r.kind === 'clinic'){
+    acts = CFG.plans.map(p => '<button data-act="add" data-plan="' + p.id + '">+ ' + esc(p.label) + '</button>').join('') +
+      (r.st.key === 'stopped' ? '<button class="run" data-act="run">تشغيل</button>'
+                              : '<button class="stop" data-act="stop">إيقاف</button>') +
+      (r.phone ? '<a class="open" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+      '<button data-act="del" style="color:#ff9b8a;border-color:rgba(255,110,90,.35);background:rgba(255,110,90,.06)">حذف الحساب</button>' +
+      '<a class="open" href="' + (r.kind === 'clinic' ? CFG.links.clinic : CFG.links.rest) + '" target="_blank" rel="noopener">فتح النظام</a>';
+  } else if(r.kind === 'office'){
+    acts = (r.phone ? '<a class="open" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+      '<a class="open" href="' + CFG.links.aqarOffice + '" target="_blank" rel="noopener">فتح تطبيق المكتب</a>' +
+      '<a class="open" href="' + CFG.links.aqarAdmin + '" target="_blank" rel="noopener">لوحة فرسان العقار</a>';
+  } else if(r.kind === 'appt'){
+    acts = (r.phone ? '<a class="open" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+      '<a class="open" href="' + CFG.links.gym + '" target="_blank" rel="noopener">فتح التطبيق</a>';
+  } else {
+    acts = '<a class="open" href="' + CFG.links.gym + '" target="_blank" rel="noopener">فتح التطبيق</a>';
+  }
+  return '<div class="card ' + cls + '" data-row="' + esc(r.id) + '" data-kind="' + r.kind + '">' +
+    '<div class="chead">' +
+      '<span class="kind ' + (r.kind === 'clinic' ? 'clinic' : '') + '">' + esc(r.kindLabel) + '</span>' +
+      '<b class="nm">' + esc(r.name) + '</b>' +
+      '<span class="cd">' + esc(r.code) + '</span>' +
+    '</div>' +
+    '<div class="cmid">' +
+      '<span class="pill ' + r.st.cls + '">' + esc(r.st.text) + '</span>' +
+      r.fields.map(f => '<span>' + esc(f[0]) + ' <b' + (f[2] ? ' dir="ltr"' : '') + '>' + esc(f[1]) + '</b></span>').join('') +
+    '</div>' +
+    '<div class="cacts">' + acts + '</div>' +
+  '</div>';
+}
+
+function listHTML(id, rows){
+  const q = String(S.q || '').trim().toLowerCase();
+  let list = rows.filter(r => {
+    if(S.f === 'dead' && !(r.st.key === 'expired' || r.st.key === 'stopped' || r.st.key === 'none')) return false;
+    if(S.f === 'trial' && !(r.fields.some(f => f[0] === 'بدأ'))) return false;
+    if(q && !(String(r.name).toLowerCase().includes(q) || String(r.code).toLowerCase().includes(q) || String(r.phone).includes(q))) return false;
+    return true;
+  });
+  list = list.slice().sort((a, b) => {
+    const rank = r => ({ expired:0, stopped:1, none:2, active:3 })[r.st.key] ?? 4;
+    return rank(a) - rank(b);
+  });
+  if(!list.length) return '<div class="empty">مفيش حسابات بالفلتر ده.</div>';
+  return list.map(cardHTML).join('');
+}
+
+function auditHTML(d){
+  const list = (d && d.audit) || [];
+  const body = list.length
+    ? list.slice(0, 20).map(a => '<div class="coderow"><span>' + esc(a.kind || '—') + '</span>' +
+        '<span style="flex:1">' + esc(a.note || '') + '</span>' +
+        '<span class="mut2">' + esc(a.actor || '') + '</span></div>').join('')
+    : '<div class="mut2">مفيش حركات مسجّلة.</div>';
+  return '<div class="codes"><div class="codeshead"><b>سجل الحركات</b>' +
+    '<span class="mut2">آخر ٢٠ حركة من salon_audit</span></div>' +
+    '<div class="codeslist">' + body + '</div></div>';
+}
+
+function renderPanel(){
+  const meta = secMeta(S.section);
+  const d = S.data[S.section];
+  let html = '<div class="sechead"><h2>' + esc(meta.label) + '</h2><span class="src">' + esc(meta.src) + '</span></div>';
+  if(d.state === 'loading'){
+    html += '<div class="empty">بنجيب حسابات ' + esc(meta.label) + '…</div>';
+  } else if(d.state === 'blocked'){
+    html += gateHTML(S.section, d.msg, d.tech);
+  } else if(d.state === 'ok'){
+    html += statsHTML(S.section, d.rows, d);
+    html += toolsHTML(S.section);
+    if(S.section === 'rest') html += codesHTML();
+    if(S.section === 'gym') html += '<div class="subnote">الحسابات دي من جدول gyms في Supabase. جدول gyms مفيهوش خانة «نوع»، فالاسم هنا بيظهر لكل حساب سواء جيم أو صالون.</div>';
+    if(S.section === 'salon') html += '<div class="subnote">الحجوزات والتحصيل والخصومات من جداول الصالون على Supabase (salon_appointments · salon_audit · salon_services). الحساب اللي داخل بيه اللوحة بيشوف بياناته هو بس، لأن Supabase مش بيسمح بقراءة بيانات حساب تاني.</div>';
+    html += '<div id="list">' + listHTML(S.section, d.rows) + '</div>';
+    if(S.section === 'salon') html += auditHTML(d);
+  } else {
+    html += '<div class="empty">مفيش تحميل لسه — دوس تحديث.</div>';
+  }
+  $('#panel').innerHTML = html;
+}
+
+/* ============ أكواد التفعيل (مشتركة بين المطاعم والعيادات — نفس المشروع) ============ */
+function codesHTML(){
+  const body = !S.codes.length
+    ? '<div class="mut2">مفيش أكواد لسه — دوس «كود شهر» وجرّب.</div>'
+    : S.codes.slice(0, 40).map(c => {
+        const st = c.used
+          ? '<span class="ok">اتستخدم · ' + esc(c.usedBy || '') + ' · ' + fmtDate(c.usedAt) + '</span>'
+          : '<span class="no">متاح</span>';
+        return '<div class="coderow"><span class="cc">' + esc(c.id) + '</span>' +
+          '<button class="cp" data-copy="' + esc(c.id) + '">نسخ</button>' +
+          '<span>' + esc(c.planLabel || (n(c.months) + ' شهر')) + '</span>' + st + '</div>';
+      }).join('');
+  return '<div class="codes">' +
+    '<div class="codeshead"><b>أكواد التفعيل</b>' +
+      '<span class="mut2">كود مرة واحدة — نفس الأكواد بتشتغل في المطاعم والعيادات</span></div>' +
+    '<div class="genrow">' +
+      '<button class="gen" data-gen="m1">كود شهر</button>' +
+      '<button class="gen" data-gen="m3">كود ٣ شهور</button>' +
+      '<button class="gen" data-gen="y1">كود سنة</button>' +
+    '</div>' +
+    '<div id="codesList" class="codeslist">' + body + '</div>' +
+    '</div>';
+}
+
 const CODE_ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
 function newCode(){
   let s = '';
@@ -373,146 +819,65 @@ function newCode(){
 async function loadCodes(){
   try{
     const snap = await getDocs(collection(db, 'codes'));
-    codes = [];
-    snap.forEach(d => codes.push(Object.assign({id:d.id}, d.data())));
-    codes.sort((a,b) => n(b.createdAt) - n(a.createdAt));
-    renderCodes();
+    S.codes = [];
+    snap.forEach(d => S.codes.push(Object.assign({ id: d.id }, d.data())));
+    S.codes.sort((a, b) => n(b.createdAt) - n(a.createdAt));
+    if(S.section === 'rest') renderPanel();
   }catch(e){
-    $('#codesList').innerHTML = '<div class="mut2">مش قادر أجيب الأكواد (' + esc((e&&e.code)||'') + ')</div>';
+    S.codes = [];
+    if(S.section === 'rest') renderPanel();
+    console.warn('codes', e);
   }
-}
-function renderCodes(){
-  const box = $('#codesList');
-  if(!box) return;
-  if(!codes.length){ box.innerHTML = '<div class="mut2">مفيش أكواد لسه — دوس «كود شهر» وجرّب.</div>'; return; }
-  box.innerHTML = codes.slice(0, 40).map(c => {
-    const st = c.used
-      ? '<span class="ok">اتستخدم · ' + esc(c.usedBy || '') + ' · ' + fmtDate(c.usedAt) + '</span>'
-      : '<span class="no">متاح</span>';
-    return '<div class="coderow"><span class="cc">' + esc(c.id) + '</span>' +
-      '<button class="cp" data-copy="' + esc(c.id) + '">نسخ</button>' +
-      '<span>' + esc(c.planLabel || (n(c.months) + ' شهر')) + '</span>' + st + '</div>';
-  }).join('');
 }
 async function makeCode(planId){
   const plan = CFG.plans.find(p => p.id === planId);
   if(!plan) return;
   let code = newCode();
-  for(let i=0;i<3 && codes.some(c => c.id === code);i++) code = newCode();
+  for(let i=0;i<3 && S.codes.some(c => c.id === code);i++) code = newCode();
   await setDoc(doc(db, 'codes', code), {
     code: code, plan: plan.id, planLabel: plan.label, months: plan.months,
     used: false, createdAt: Date.now(), by: 'owner'
   });
-  codes.unshift({ id: code, plan: plan.id, planLabel: plan.label, months: plan.months, used: false, createdAt: Date.now() });
-  renderCodes();
+  S.codes.unshift({ id: code, plan: plan.id, planLabel: plan.label, months: plan.months, used: false, createdAt: Date.now() });
+  renderPanel();
   toast('كود ' + plan.label + ': ' + code);
 }
 
-function render(){
-  const all = rows.length;
-  let active = 0, dead = 0, soon = 0, trials = 0;
-  rows.forEach(r => {
-    const s = stateOf(r);
-    if(s.key === 'active'){ active++; if(daysLeft(r.sub) <= 7) soon++; }
-    else dead++;  /* منتهي + موقوف + بدون اشتراك */
-    if(r.trial && (s.key === 'active')) trials++;
-  });
-  $('#sTrial').textContent = trials;
-  $('#sAll').textContent = all;
-  $('#sActive').textContent = active;
-  $('#sDead').textContent = dead;
-  $('#sSoon').textContent = soon;
-
-  const q = qtext.trim().toLowerCase();
-  const list = rows.filter(r => {
-    const s = stateOf(r);
-    if(filter === 'rest' && r.clinic) return false;
-    if(filter === 'clinic' && !r.clinic) return false;
-    if(filter === 'trial' && !r.trial) return false;
-    if(filter === 'dead' && !(s.key === 'expired' || s.key === 'stopped' || s.key === 'none')) return false;
-    if(q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.phone.includes(q))) return false;
-    return true;
-  }).sort((a, b) => {
-    const rank = r => ({ expired:0, stopped:1, none:2, active:3 })[stateOf(r).key];
-    const d = rank(a) - rank(b);
-    if(d) return d;
-    return n(a.sub && a.sub.end) - n(b.sub && b.sub.end);
-  });
-
-  if(!list.length){
-    $('#list').innerHTML = '<div class="empty">مفيش حسابات بالفلتر ده.</div>';
-    return;
-  }
-  $('#list').innerHTML = list.map(r => {
-    const s = stateOf(r);
-    const sub = r.sub || {};
-    const last = sub.lastPay
-      ? fmtDate(sub.lastPay) + (sub.lastPlan ? ' · ' + esc(sub.lastPlan) : '') + (n(sub.amount) ? ' · ' + money(sub.amount) : '')
-      : '—';
-    const cls = (s.key === 'expired' || s.key === 'stopped') ? 'dead' : (s.key === 'active' && daysLeft(sub) <= 7 ? 'soon' : '');
-    return `<div class="card ${cls}" data-code="${esc(r.code)}">
-      <div class="chead">
-        <span class="kind ${r.clinic ? 'clinic' : ''}">${r.clinic ? 'عيادة' : 'مطعم'}</span>
-        <b class="nm">${esc(r.name)}</b>
-        <span class="cd">${esc(r.code)}</span>
-      </div>
-      <div class="cmid">
-        <span class="pill ${s.cls}">${s.text}</span>
-        ${r.phone ? `<span>موبايل <b dir="ltr">${esc(localPhone(r.phone))}</b></span>` : ''}
-        <span>إيميل <b dir="ltr" style="font-size:11.5px">${esc(r.email || '—')}</b></span>
-        ${r.trial ? `<span>بدأ <b>${r.started ? fmtDate(r.started) : '—'}</b></span>` : ''}
-        ${r.trial && r.usage && r.usage.cap ? `<span>استخدم <b>${n(r.usage.orders)}/${n(r.usage.cap)}</b></span>` : ''}
-        <span>ينتهي <b>${sub.end ? fmtDate(sub.end) : '—'}</b></span>
-        <span>آخر دفعة <b>${last}</b></span>
-        <span>دفعات <b>${n(sub.payCount) || 0}</b></span>
-        <span>اتعمل <b>${r.data.updatedAt ? fmtDate(r.data.updatedAt) : '—'}</b></span>
-      </div>
-      <div class="cacts">
-        ${CFG.plans.map(p => `<button data-act="add" data-plan="${p.id}">+ ${esc(p.label)}</button>`).join('')}
-        ${s.key === 'stopped'
-          ? '<button class="run" data-act="run">تشغيل</button>'
-          : '<button class="stop" data-act="stop">إيقاف</button>'}
-        ${r.phone ? `<a class="open" href="https://wa.me/${esc(String(r.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">واتساب</a>` : ''}
-        <button data-act="del" style="color:#ff9b8a;border-color:rgba(255,110,90,.35);background:rgba(255,110,90,.06)">حذف الحساب</button>
-        <a class="open" href="${r.clinic ? CLINIC_URL : REST_URL}" target="_blank" rel="noopener">فتح النظام</a>
-      </div>
-    </div>`;
-  }).join('');
-}
-
 /* ============ الأفعال ============ */
-$('#q').addEventListener('input', e => { qtext = e.target.value || ''; render(); });
-document.querySelectorAll('[data-f]').forEach(b => {
-  b.addEventListener('click', () => {
-    filter = b.getAttribute('data-f');
-    document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
-    render();
-  });
+$('#panel').addEventListener('input', ev => {
+  if(ev.target && ev.target.id === 'q'){
+    S.q = ev.target.value || '';
+    const l = $('#list');
+    if(l) l.innerHTML = listHTML(S.section, S.data[S.section].rows || []);
+  }
 });
 
-document.addEventListener('click', async ev => {
+$('#panel').addEventListener('click', async ev => {
+  const fb = ev.target.closest('button[data-f]');
+  if(fb){ S.f = fb.getAttribute('data-f'); renderPanel(); return; }
+
   const g = ev.target.closest('button[data-gen]');
   if(g){
     g.disabled = true;
     try{ await makeCode(g.getAttribute('data-gen')); }
-    catch(e){ toast('مش تم: ' + ((e&&e.code)||'')); }
+    catch(e){ toast('مش تم: ' + ((e && e.code) || '')); }
     finally{ g.disabled = false; }
     return;
   }
+
   const cp = ev.target.closest('button[data-copy]');
   if(cp){
     try{ await navigator.clipboard.writeText(cp.getAttribute('data-copy')); toast('اتنسخ'); }
     catch(e){ toast('مش عارف أنسخ'); }
     return;
   }
-});
 
-$('#list').addEventListener('click', async ev => {
   const btn = ev.target.closest('button[data-act]');
   if(!btn) return;
-  const card = btn.closest('[data-code]');
-  const code = card && card.getAttribute('data-code');
-  const row = rows.find(r => r.code === code);
+  const card = btn.closest('[data-row]');
+  const id = card && card.getAttribute('data-row');
+  const rows = S.data[S.section].rows || [];
+  const row = rows.find(r => r.id === id);
   if(!row) return;
   const act = btn.getAttribute('data-act');
   btn.disabled = true;
@@ -521,7 +886,7 @@ $('#list').addEventListener('click', async ev => {
     else if(act === 'stop') await setStatus(row, 'stopped');
     else if(act === 'run') await setStatus(row, 'active');
     else if(act === 'del') await removeAccount(row);
-    render();
+    renderPanel();
   }catch(e){
     const c = (e && e.code) || '';
     toast(c === 'permission-denied' ? 'مرفوض — قواعد السيرفر مش محدثة' : 'مش تم: ' + (c || 'خطأ'));
@@ -543,37 +908,60 @@ async function activate(row, planId){
     lastPay: now, lastPlan: plan.label, amount: plan.price,
     payCount: (n(cur.payCount) || 0) + 1, trial: false, by: 'owner'
   });
-  await updateDoc(doc(db, 'restaurants', row.code), { sub });
-  row.sub = sub; row.data.sub = sub;
+  await updateDoc(doc(db, 'restaurants', row.id), { sub: sub });
   toast('اتفعّل: ' + row.name + ' · ' + plan.label + ' · لحد ' + fmtDate(sub.end));
-}
-
-/* حذف الحساب: بيمسح بيانات النشاط والعضوية من السيرفر.
-   حساب الدخول نفسه (الإيميل/الباسورد) في Firebase Authentication
-   بيتشال من كونسول فايربيز — المتصفح مش قادر يمسحه. */
-async function removeAccount(row){
-  if(!confirm('حذف «' + row.name + '» نهائي؟\nالبيانات كلها هتتشال ومش هينفع ترجع.')) return;
-  if(!confirm('تأكيد أخير: امسح ' + row.code + ' خلاص؟')) return;
-  await deleteDoc(doc(db, 'restaurants', row.code));
-  try{
-    const msnap = await getDocs(collection(db, 'members'));
-    const jobs = [];
-    msnap.forEach(m => { if((m.data() || {}).rid === row.code) jobs.push(deleteDoc(doc(db, 'members', m.id))); });
-    await Promise.all(jobs);
-  }catch(e){ console.warn('members del', e); }
-  rows = rows.filter(r => r.code !== row.code);
-  render();
-  toast('اتحذف: ' + row.name + ' — افتح كونسول فايربيز وشيل حساب الدخول من Authentication');
+  S.fbSnap = null;
+  await loadFbProduct(S.section);
 }
 
 async function setStatus(row, status){
   const cur = row.sub || {};
   if(!cur || !n(cur.end)){ toast('الحساب ده ملوش اشتراك — فعّل باقة الأول'); return; }
-  const sub = Object.assign({}, cur, { status });
-  await updateDoc(doc(db, 'restaurants', row.code), { sub });
-  row.sub = sub; row.data.sub = sub;
+  const sub = Object.assign({}, cur, { status: status });
+  await updateDoc(doc(db, 'restaurants', row.id), { sub: sub });
   toast(status === 'stopped' ? 'اتوقف: ' + row.name : 'اتشغّل: ' + row.name);
+  S.fbSnap = null;
+  await loadFbProduct(S.section);
 }
+
+async function removeAccount(row){
+  if(!confirm('حذف «' + row.name + '» نهائي؟\nالبيانات كلها هتتشال ومش هينفع ترجع.')) return;
+  if(!confirm('تأكيد أخير: امسح ' + row.code + ' خلاص؟')) return;
+  await deleteDoc(doc(db, 'restaurants', row.id));
+  try{
+    const msnap = await getDocs(collection(db, 'members'));
+    const jobs = [];
+    msnap.forEach(m => { if((m.data() || {}).rid === row.id) jobs.push(deleteDoc(doc(db, 'members', m.id))); });
+    await Promise.all(jobs);
+  }catch(e){ console.warn('members del', e); }
+  toast('اتحذف: ' + row.name + ' — افتح كونسول فايربيز وشيل حساب الدخول من Authentication');
+  S.fbSnap = null;
+  await loadFbProduct(S.section);
+}
+
+/* ============ دخول مشروع من جوّه القسم ============ */
+document.addEventListener('submit', async ev => {
+  const f = ev.target.closest('form[data-gate]');
+  if(!f) return;
+  ev.preventDefault();
+  const who = f.getAttribute('data-gate');
+  const em = (f.querySelector('[name=em]').value || '').trim();
+  const pw = f.querySelector('[name=pw]').value || '';
+  const btn = f.querySelector('button');
+  if(!em || !pw){ toast('اكتب الإيميل والباسورد'); return; }
+  btn.disabled = true; btn.textContent = 'بيدخل…';
+  try{
+    if(who === 'aqar'){
+      await connectAqar(em, pw);
+      if(S.aqar.state === 'ok') await loadSection('aqar', true); else renderPanel();
+    } else {
+      await connectSb(em, pw);
+      if(S.sb.state === 'ok') await loadSection(S.section, true); else renderPanel();
+    }
+  }finally{
+    btn.disabled = false; btn.textContent = 'دخول المشروع';
+  }
+});
 </script>
 <!-- ===== زر العين لإظهار/إخفاء الباسورد — نفس البلوك في الأنظمة الأربعة ===== -->
 <style>

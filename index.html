@@ -150,10 +150,10 @@ b[dir="ltr"],bdi,[dir="ltr"]{unicode-bidi:isolate}
   <div class="box">
     <div class="kicker">الفـرسـان</div>
     <h1>لوحة الاشتراكات</h1>
-    <p>دخول المالك بس. من هنا بتشوف كل نظام في قسم لوحده: فرسان العقار، المطاعم، العيادات، الجيم، الصالونات.</p>
+    <p>دخول المالك بس — إيميلك وكود الدخول (٦ أرقام). نفس الإيميل والكود بيفتحوا كل الأنظمة: فرسان العقار، المطاعم، العيادات، الجيم، الصالونات.</p>
     <form id="loginForm" method="post" action="#" autocomplete="on" novalidate>
     <div class="field"><label for="em">إيميل المالك</label><input id="em" name="username" type="email" dir="ltr" style="text-align:start" autocomplete="username" placeholder="ah890364@gmail.com"></div>
-    <div class="field"><label for="pw">الباسورد</label><input id="pw" name="password" type="password" dir="ltr" style="text-align:start" autocomplete="current-password" placeholder="الباسورد"></div>
+    <div class="field"><label for="code">كود الدخول (٦ أرقام)</label><input id="code" name="code" type="tel" inputmode="numeric" maxlength="6" dir="ltr" style="text-align:start;letter-spacing:8px" autocomplete="one-time-code" placeholder="••••••"></div>
     <div class="err" id="err"></div>
     <button class="btn gold" id="go" type="submit">دخول</button>
     </form>
@@ -299,70 +299,97 @@ SECTIONS.forEach(s => { S.data[s.id] = { state: 'idle', rows: [], msg: '', tech:
 function isOwner(u){ return !!u && String(u.email || '').toLowerCase() === CFG.ownerEmail.toLowerCase(); }
 
 $('#loginForm').addEventListener('submit', function(e){ e.preventDefault(); doLogin(); });
-$('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
-$('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#pw').focus(); });
+$('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#code').focus(); });
+$('#code').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('#out').addEventListener('click', async () => {
   try{ localStorage.removeItem('fursan.sb'); }catch(e){}
+  S.sb = { state: 'idle', token: null, msg: '' };
+  S.creds = null;
   try{ await signOut(getAuth(aqarAppGet())); }catch(e){}
   signOut(auth).catch(() => {});
+  $('#app').classList.add('hide');
+  $('#login').classList.remove('hide');
+  const c = $('#code'); if(c) c.value = '';
+  const e2 = $('#err'); if(e2) e2.textContent = '';
 });
 $('#refresh').addEventListener('click', () => { S.fbSnap = null; S.sbRows = null; loadSection(S.section, true); });
 
+function normCode(v){
+  return String(v || '')
+    .replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 1632); })
+    .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0) - 1776); })
+    .replace(/[^0-9]/g, '');
+}
+
+function openPanel(){
+  $('#login').classList.add('hide');
+  $('#app').classList.remove('hide');
+  S.section = 'gym';
+  renderNav();
+  renderPanel();
+  loadSection('gym', true);
+}
+
 async function doLogin(){
-  const em = ($('#em').value || '').trim();
-  const pw = $('#pw').value || '';
-  $('#err').textContent = '';
-  if(!em || !pw){ $('#err').textContent = 'اكتب الإيميل والباسورد'; return; }
+  const em = ($('#em').value || '').trim().toLowerCase();
+  const code = normCode($('#code').value);
+  const err = $('#err');
+  err.textContent = '';
+  if(!em || code.length !== 6){ err.textContent = 'اكتب الإيميل وكود الدخول (٦ أرقام)'; return; }
+
+  const btn = $('#go');
+  btn.disabled = true; btn.textContent = 'بيدخل…';
   try{
-    await signInWithEmailAndPassword(auth, em, pw);
-    S.creds = { email: em, pw: pw };           /* في الذاكرة بس — مش بيتخزن */
+    const r = await fetch(CFG.sb.url + '/functions/v1/owner-code-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': CFG.sb.key, 'Authorization': 'Bearer ' + CFG.sb.key },
+      body: JSON.stringify({ email: em, code: code, system: 'admin' })
+    });
+    const j = await r.json().catch(function(){ return {}; });
+
+    if(r.status === 429){
+      const mins = Math.max(1, Math.ceil(Number(j.retry_after || 300) / 60));
+      err.textContent = (j.error === 'busy') ? 'الخدمة مشغولة. جرّب بعد ' + mins + ' دقيقة.' : 'محاولات كتير غلط. جرّب بعد ' + mins + ' دقيقة.';
+      return;
+    }
+    if(r.status === 401){
+      err.textContent = 'الإيميل أو الكود غلط' + (Number(j.remaining) > 0 ? ' — فاضل ' + j.remaining + ' محاولة' : '');
+      return;
+    }
+    if(!r.ok || !j.token_hash){
+      err.textContent = 'مش قادر أدخل دلوقتي' + (j.error === 'not_configured' ? ' — خدمة الدخول مش منزّلة على Supabase' : '');
+      return;
+    }
+
+    const v = await fetch(CFG.sb.url + '/auth/v1/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': CFG.sb.key },
+      body: JSON.stringify({ type: 'magiclink', token_hash: j.token_hash })
+    });
+    const sess = await v.json().catch(function(){ return {}; });
+    if(!v.ok || !sess.access_token){ err.textContent = 'الكود صح بس فتح الجلسة فشل. جرّب تاني.'; return; }
+
+    const who = String((sess.user && sess.user.email) || em).toLowerCase();
+    if(who !== CFG.ownerEmail.toLowerCase()){
+      err.textContent = 'الحساب ده مش حساب المالك.';
+      return;
+    }
+
+    S.creds = null;
+    S.sb = { state: 'ok', token: sess.access_token, msg: '' };
+    openPanel();
   }catch(e){
-    const c = (e && e.code) || '';
-    if(c.includes('user-not-found')) $('#err').textContent = 'مفيش حساب بالإيميل ده. اعمل حساب المالك الأول من نظام المطاعم (مطعم جديد) بنفس الإيميل.';
-    else if(c.includes('wrong-password') || c.includes('invalid-credential')) $('#err').textContent = 'الباسورد غلط';
-    else if(c.includes('too-many-requests')) $('#err').textContent = 'محاولات كتير — استنى شوية';
-    else if(c.includes('network')) $('#err').textContent = 'النت مش شغال';
-    else $('#err').textContent = 'حصلت مشكلة: ' + c;
+    err.textContent = 'النت مش شغال';
+  }finally{
+    btn.disabled = false; btn.textContent = 'دخول';
   }
 }
 
+/* البوابة بقت «إيميل + كود» عن طريق دالة Supabase.
+   Firebase هنا لسه مستخدم لمشاريع المطاعم/العيادات/العقار، وكل قسم
+   بيطلب دخول المشروع بتاعه لوحده لو الجلسة مش موجودة. */
 onAuthStateChanged(auth, async u => {
-  if(!u){
-    $('#login').classList.remove('hide');
-    $('#app').classList.add('hide');
-    return;
-  }
-  if(u.isAnonymous || !u.email){
-    try{ await signOut(auth); }catch(e){}
-    $('#login').classList.remove('hide');
-    $('#app').classList.add('hide');
-    $('#err').textContent = '';
-    return;
-  }
-  if(!isOwner(u)){
-    $('#login').classList.remove('hide');
-    $('#app').classList.add('hide');
-    $('#err').textContent = 'الحساب ده (' + u.email + ') مش حساب المالك. سجّل خروج وجرّب بإيميل المالك.';
-    return;
-  }
-  if(!u.emailVerified){
-    $('#login').classList.remove('hide');
-    $('#app').classList.add('hide');
-    $('#err').innerHTML = 'إيميلك لسه مش متأكد. افتح اللينك اللي اتبعت على ' + esc(CFG.ownerEmail) +
-      ' وبعدها ادخل تاني. <button class="btn ghost" type="button" id="sendv" style="margin-top:10px">ابعت إيميل التأكيد تاني</button>';
-    const b = $('#sendv');
-    if(b) b.addEventListener('click', async () => {
-      try{ await sendEmailVerification(u); toast('اتبعت — بص على الإنبوكس'); }
-      catch(e){ toast('مش عارف أبعت: ' + ((e && e.code) || '')); }
-    });
-    return;
-  }
-  $('#login').classList.add('hide');
-  $('#app').classList.remove('hide');
-  renderNav();
-  if(S.creds) await connectAll(S.creds);
-  else await resumeSessions();
-  loadSection(S.section);
+  if(u && (u.isAnonymous || !u.email)) { try{ await signOut(auth); }catch(e){} }
 });
 
 /* ============ ربط المشاريع التانية ============ */
@@ -581,6 +608,17 @@ async function sbGet(path){
   try{ return JSON.parse(txt); }catch(e){ return []; }
 }
 
+async function sbRpc(fn, args){
+  const r = await fetch(CFG.sb.url + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'apikey': CFG.sb.key, 'Authorization': 'Bearer ' + S.sb.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args || {})
+  });
+  const txt = await r.text();
+  if(!r.ok){ const e = new Error('sb'); e.status = r.status; e.body = txt; throw e; }
+  try{ return JSON.parse(txt); }catch(e){ return null; }
+}
+
 function apptState(s){
   const v = String(s || '').toLowerCase();
   if(v.indexOf('cancel') >= 0 || v.indexOf('ملغ') >= 0 || v.indexOf('رفض') >= 0) return { key:'stopped', cls:'bad', text: s || 'ملغي' };
@@ -598,10 +636,12 @@ async function loadSb(){
   }
   setSec('gym', { state:'loading' }); setSec('salon', { state:'loading' });
 
-  let gyms = null, appts = null, audit = null, services = null;
+  let gyms = null, appts = null, audit = null, services = null, codes = null;
   const errs = [];
   try{ gyms = await sbGet('gyms?select=owner,name,color&limit=200'); }
   catch(e){ errs.push('gyms ' + (e.status || e.message)); }
+  try{ codes = await sbGet('owner_accounts?select=owner_email,code,systems,seen&limit=500'); }
+  catch(e){ errs.push('owner_accounts ' + (e.status || e.message)); }
   try{ appts = await sbGet('salon_appointments?select=id,owner,name,at_time,day,status,paid,discount,price,phone,service,created_at&order=created_at.desc&limit=300'); }
   catch(e){ errs.push('salon_appointments ' + (e.status || e.message)); }
   try{ audit = await sbGet('salon_audit?select=id,owner,kind,note,actor&limit=100'); }
@@ -613,11 +653,18 @@ async function loadSb(){
   if(gyms === null){
     setSec('gym', { state:'blocked', rows:[], msg:'Supabase رافض يقرا حسابات الجيم من الحساب اللي داخل بيه اللوحة.', tech: errs.join(' · ') });
   } else {
-    const rows = gyms.map((g, i) => ({
-      id: String(g.owner || i), kind:'gym', kindLabel:'جيم/صالون', noKind:false,
-      name: g.name || 'بدون اسم', code:'', phone:'',
-      st: { key:'none', cls:'none', text:'حساب' }, fields: []
-    }));
+    const byOwner = new Map();
+    (codes || []).forEach(c => byOwner.set(String(c.owner_email || '').toLowerCase(), c));
+    const rows = gyms.map((g, i) => {
+      const em = String(g.owner || '').toLowerCase();
+      const acct = byOwner.get(em);
+      const f = [];
+      if(acct && Array.isArray(acct.systems) && acct.systems.length) f.push(['الأنظمة', acct.systems.join(' · '), false]);
+      if(acct && acct.seen === false) f.push(['الكود', 'لسه مفتحش التطبيق', false]);
+      return { id: String(g.owner || i), kind:'gym', kindLabel:'جيم/صالون', noKind:false,
+        name: g.name || 'بدون اسم', code: (acct && acct.code) || '—', phone: '',
+        st: { key:'none', cls:'none', text:'حساب' }, fields: f };
+    });
     setSec('gym', { state:'ok', rows: rows, msg:'', tech:'' });
   }
 
@@ -720,7 +767,9 @@ function cardHTML(r){
     acts = (r.phone ? '<a class="open" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g,'')) + '" target="_blank" rel="noopener">واتساب</a>' : '') +
       '<a class="open" href="' + CFG.links.gym + '" target="_blank" rel="noopener">فتح التطبيق</a>';
   } else {
-    acts = '<a class="open" href="' + CFG.links.gym + '" target="_blank" rel="noopener">فتح التطبيق</a>';
+    acts = (String(r.id).indexOf('@') > 0 && r.code && r.code !== '—' ? '<button data-act="rotate">كود جديد</button>' : '') +
+      (r.code && r.code !== '—' ? '<button class="cp" data-copy="' + esc(r.code) + '">نسخ الكود</button>' : '') +
+      '<a class="open" href="' + CFG.links.gym + '" target="_blank" rel="noopener">فتح التطبيق</a>';
   }
   return '<div class="card ' + cls + '" data-row="' + esc(r.id) + '" data-kind="' + r.kind + '">' +
     '<div class="chead">' +
@@ -776,7 +825,7 @@ function renderPanel(){
     html += statsHTML(S.section, d.rows, d);
     html += toolsHTML(S.section);
     if(S.section === 'rest') html += codesHTML();
-    if(S.section === 'gym') html += '<div class="subnote">الحسابات دي من جدول gyms في Supabase. جدول gyms مفيهوش خانة «نوع»، فالاسم هنا بيظهر لكل حساب سواء جيم أو صالون.</div>';
+    if(S.section === 'gym') html += '<div class="subnote">الحسابات دي من جدول gyms في Supabase، والكود اللي جنب كل حساب من owner_accounts — نفس الكود بيفتح الجيم والصالونات وأي نظام تاني لصاحبه. «كود جديد» بيوقف القديم على الكل.</div>';
     if(S.section === 'salon') html += '<div class="subnote">الحجوزات والتحصيل والخصومات من جداول الصالون على Supabase (salon_appointments · salon_audit · salon_services). الحساب اللي داخل بيه اللوحة بيشوف بياناته هو بس، لأن Supabase مش بيسمح بقراءة بيانات حساب تاني.</div>';
     html += '<div id="list">' + listHTML(S.section, d.rows) + '</div>';
     if(S.section === 'salon') html += auditHTML(d);
@@ -886,6 +935,7 @@ $('#panel').addEventListener('click', async ev => {
     else if(act === 'stop') await setStatus(row, 'stopped');
     else if(act === 'run') await setStatus(row, 'active');
     else if(act === 'del') await removeAccount(row);
+    else if(act === 'rotate') await rotateOwnerCode(row);
     renderPanel();
   }catch(e){
     const c = (e && e.code) || '';
@@ -895,6 +945,22 @@ $('#panel').addEventListener('click', async ev => {
     btn.disabled = false;
   }
 });
+
+async function rotateOwnerCode(row){
+  if(!confirm('أعمل كود جديد لـ «' + row.name + '»؟\nالكود القديم هيتوقف حالاً على كل الأنظمة.')) return;
+  const r = await sbRpc('owner_code_rotate', { p_email: String(row.id).toLowerCase() });
+  if(!r || r.ok !== true){
+    const why = r && r.reason;
+    toast(why === 'forbidden'
+      ? 'الحساب اللي داخل اللوحة مش أدمن على الأكواد'
+      : 'مش تم — الدالة owner_code_rotate مش موجودة على Supabase؟');
+    return;
+  }
+  row.code = r.code;
+  try{ await navigator.clipboard.writeText(r.code); }catch(e){}
+  toast('كود جديد: ' + r.code + ' (اتنسخ)');
+  renderPanel();
+}
 
 async function activate(row, planId){
   const plan = CFG.plans.find(p => p.id === planId);

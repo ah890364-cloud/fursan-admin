@@ -303,6 +303,7 @@ $('#em').addEventListener('keydown', e => { if(e.key === 'Enter') $('#code').foc
 $('#code').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 $('#out').addEventListener('click', async () => {
   clearSession();
+  fbClear();
   S.sb = { state: 'idle', token: null, msg: '' };
   S.creds = null;
   try{ await signOut(getAuth(aqarAppGet())); }catch(e){}
@@ -388,6 +389,48 @@ async function boot(){
   clearSession();
 }
 
+/* ---------- جلسة مشاريع Firebase: ٣٠ يوم على الجهاز ---------- */
+const FB_KEY = 'fursan.fb.v1';
+const FB_DAYS = 30;
+function fbSave(){
+  try{
+    localStorage.setItem(FB_KEY, JSON.stringify({
+      at: Date.now(),
+      main: !!(auth && auth.currentUser),
+      aqar: !!getAuth(aqarAppGet()).currentUser
+    }));
+  }catch(e){}
+}
+function fbClear(){ try{ localStorage.removeItem(FB_KEY); }catch(e){} }
+function fbStamp(){
+  try{
+    const s = JSON.parse(localStorage.getItem(FB_KEY) || 'null');
+    if(!s || !s.at) return null;
+    if(Date.now() - s.at > FB_DAYS * 864e5) return null;
+    return s;
+  }catch(e){ return null; }
+}
+async function restoreFirebase(){
+  const stamp = fbStamp();
+  if(!stamp){
+    fbClear();
+    try{ await signOut(auth); }catch(e){}
+    try{ await signOut(getAuth(aqarAppGet())); }catch(e){}
+    return;
+  }
+  try{
+    if(auth.authStateReady) await auth.authStateReady();
+    if(auth.currentUser && String(auth.currentUser.email || '').toLowerCase() === CFG.ownerEmail.toLowerCase()){
+      fbSave();
+    }
+  }catch(e){}
+  try{
+    const a = getAuth(aqarAppGet());
+    if(a.authStateReady) await a.authStateReady();
+    if(a.currentUser) S.aqar = { state: 'ok', msg: '' };
+  }catch(e){}
+}
+
 function normCode(v){
   return String(v || '')
     .replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 1632); })
@@ -395,13 +438,15 @@ function normCode(v){
     .replace(/[^0-9]/g, '');
 }
 
-function openPanel(){
+async function openPanel(){
   $('#login').classList.add('hide');
   $('#app').classList.remove('hide');
   S.section = 'gym';
   renderNav();
   renderPanel();
   loadSection('gym', true);
+  try{ await restoreFirebase(); }catch(e){}
+  renderPanel();
 }
 
 async function doLogin(){
@@ -476,11 +521,25 @@ async function connectAll(creds){
   else renderPanel();
 }
 
+async function connectMain(email, pw){
+  try{
+    await signInWithEmailAndPassword(auth, email, pw);
+    fbSave();
+    return true;
+  }catch(e){
+    const c = (e && e.code) || '';
+    toast((c.indexOf('wrong-password') >= 0 || c.indexOf('invalid-credential') >= 0)
+      ? 'الإيميل أو الباسورد مش مقبول' : 'مش قادر أدخل');
+    return false;
+  }
+}
+
 async function connectAqar(email, pw){
   try{
     const a = getAuth(aqarAppGet());
     if(!a.currentUser) await signInWithEmailAndPassword(a, email, pw);
     S.aqar = { state: 'ok', msg: '' };
+    fbSave();
   }catch(e){
     const c = (e && e.code) || '';
     S.aqar = { state: 'need',
@@ -621,7 +680,7 @@ async function loadFbProduct(id){
   }catch(e){
     const c = (e && e.code) || '';
     const patch = { state:'blocked', rows:[], tech: c,
-      msg: 'مش قادر أقرا الحسابات من مشروع المطاعم.' };
+      msg: 'مش قادر أوصل بيانات المطاعم والعيادات. دخّل حساب المالك مرة واحدة.' };
     S.data.rest = Object.assign({}, S.data.rest, patch);
     S.data.clinic = Object.assign({}, S.data.clinic, patch);
     renderPanel();
@@ -772,8 +831,8 @@ async function loadSb(){
 
 /* ============ العرض ============ */
 function gateHTML(id, msg, tech){
-  const who = id === 'aqar' ? 'aqar' : 'sb';
-  const ph = id === 'aqar' ? 'باسورد مشروع فرسان العقار' : 'باسورد حساب Supabase';
+  const who = (id === 'rest' || id === 'clinic') ? 'main' : (id === 'aqar' ? 'aqar' : 'sb');
+  const ph = (id === 'rest' || id === 'clinic') ? 'باسورد لوحة المطاعم' : (id === 'aqar' ? 'باسورد مشروع فرسان العقار' : 'باسورد حساب Supabase');
   return '<div class="secstate"><b>محتاج صلاحية للمشروع ده</b>' +
     '<p>' + esc(msg || '') + '</p>' +
     '<form class="gateform" data-gate="' + who + '">' +
@@ -1098,6 +1157,9 @@ document.addEventListener('submit', async ev => {
     if(who === 'aqar'){
       await connectAqar(em, pw);
       if(S.aqar.state === 'ok') await loadSection('aqar', true); else renderPanel();
+    } else if(who === 'main'){
+      const ok = await connectMain(em, pw);
+      if(ok){ S.fbSnap = null; await loadSection(S.section, true); } else renderPanel();
     } else {
       await connectSb(em, pw);
       if(S.sb.state === 'ok') await loadSection(S.section, true); else renderPanel();
